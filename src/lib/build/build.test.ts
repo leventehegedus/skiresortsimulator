@@ -6,7 +6,8 @@ import { classify, effectiveGradient, pisteCost, rateRoute, overallRating } from
 import { validateRoute } from './placement';
 import { buildHeightField } from '../terrain/elevation';
 import { MAPS } from '@/content/maps';
-import { buildCannon, buildLift, buildLine, buildPiste, editLine } from './actions';
+import { buildCannon, buildLift, buildLine, buildPiste, editLine, moveObject } from './actions';
+import { offlineReasons } from '../utilities/network';
 import { starterResort } from '../sim/scenario';
 import type { HeightField } from '../terrain/elevation';
 
@@ -101,5 +102,22 @@ describe('editing a utility line', () => {
       { x: 60, y: 10 },
     ]);
     expect(bad.ok).toBe(false);
+  });
+});
+
+describe('offline reasons and moving', () => {
+  const far = { x: 6900, y: 4700 };
+  test('a cannon without water or power names both problems; moving it next to water is allowed, elsewhere not', () => {
+    const base = starterResort();
+    const built = base.sources.find((x) => x.kind === 'water')!;
+    const s = {
+      ...base,
+      cannons: [{ id: 800, name: 'c', kind: 'fan' as const, ...far, radius: 100, cost: 0 }],
+    };
+    expect(offlineReasons(s, 'cannon', 800)).toHaveLength(2);
+    expect(offlineReasons(s, 'cannon', 800)[0]).toMatch(/No water within/);
+    const ok = moveObject(s, 'cannon', 800, { x: built.x + 5, y: built.y });
+    expect(ok.ok).toBe(true);
+    expect(moveObject(s, 'cannon', 800, { x: 6800, y: 4600 }).ok).toBe(false);
   });
 });

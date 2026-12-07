@@ -1,12 +1,18 @@
 import { CANNON_LABELS, DIFFICULTY_LABELS, LIFT_LABELS, SERVICE_LABELS } from '@/content/labels';
 import { COPY } from '@/content/copy';
 import { NAME_MAX } from '@/lib/build/select';
-import { cannonConnected, liftConnected, serviceWorks } from '@/lib/utilities/network';
+import {
+  cannonConnected,
+  liftConnected,
+  offlineReasons,
+  serviceWorks,
+} from '@/lib/utilities/network';
 import { money } from '@/lib/format';
 import { useGame } from '@/store/game';
 
 export function Inspector() {
-  const { game, selected, renameSelected, requestDelete, editSelectedLine } = useGame();
+  const { game, selected, renameSelected, requestDelete, editSelectedLine, startMove, moving } =
+    useGame();
   if (!game || !selected) return <p className="text-sm text-muted">{COPY.inspector.none}</p>;
   const id = selected.id;
   let canDemolish = true,
@@ -90,9 +96,30 @@ export function Inspector() {
       <p className="text-sm">{detail}</p>
       {cost > 0 && <p className="text-xs text-muted">Built for {money(cost)}</p>}
       {offline && (
-        <p role="status" className="rounded-lg bg-danger/10 px-2 py-1.5 text-xs text-danger">
-          {COPY.inspector.offline}
-        </p>
+        <div
+          role="status"
+          className="space-y-1 rounded-lg bg-danger/10 px-2 py-1.5 text-xs text-danger"
+        >
+          <strong className="block">{COPY.inspector.offlineTitle}</strong>
+          {(selected.type === 'lift' || selected.type === 'cannon' || selected.type === 'service'
+            ? offlineReasons(game, selected.type, selected.id)
+            : []
+          ).map((r) => (
+            <p key={r}>{r}</p>
+          ))}
+        </div>
+      )}
+      {(selected.type === 'cannon' || selected.type === 'service' || selected.type === 'park') && (
+        <div className="space-y-1">
+          <button
+            type="button"
+            onClick={startMove}
+            className="mr-2 rounded-lg border border-ink/30 px-3 py-1.5 text-sm font-semibold hover:bg-panel-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ice"
+          >
+            {COPY.inspector.move}
+          </button>
+          {moving && <p className="text-xs text-muted">{COPY.inspector.moving}</p>}
+        </div>
       )}
       {selected.type === 'line' && (
         <button

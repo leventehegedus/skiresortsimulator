@@ -96,6 +96,39 @@ export function junctions(w: UtilityWorld): Junction[] {
   return out;
 }
 
+const metres = (reach: number): number => Math.round(reach * CONFIG.world.metresPerUnit);
+const NEED = (what: 'power' | 'water', reach: number): string =>
+  `No ${what} within ${metres(reach)} m. Build a ${
+    what === 'power' ? 'substation or power line' : 'reservoir or water pipe'
+  } closer, or move it.`;
+
+/** Why a lift, cannon or service is offline, one sentence per missing connection. Empty when it works. */
+export function offlineReasons(
+  w: UtilityWorld,
+  type: 'lift' | 'cannon' | 'service',
+  id: number,
+): string[] {
+  const out: string[] = [];
+  if (type === 'lift') {
+    const l = w.lifts.find((x) => x.id === id);
+    if (l && !liftConnected(w, l)) out.push(NEED('power', R.lift));
+  } else if (type === 'cannon') {
+    const c = w.cannons.find((x) => x.id === id);
+    if (c) {
+      if (!cannonConnected(w, c, 'water')) out.push(NEED('water', R.cannon));
+      if (!cannonConnected(w, c, 'power')) out.push(NEED('power', R.cannon));
+    }
+  } else {
+    const s = w.services.find((x) => x.id === id);
+    if (s) {
+      if (!serviceConnected(w, s, 'power')) out.push(NEED('power', R.service));
+      if (CONFIG.waterServices.includes(s.kind) && !serviceConnected(w, s, 'water'))
+        out.push(NEED('water', R.service));
+    }
+  }
+  return out;
+}
+
 export interface UtilityBalance {
   water: number;
   power: number;

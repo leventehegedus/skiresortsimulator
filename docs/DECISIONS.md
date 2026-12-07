@@ -65,3 +65,7 @@ Water pipes, power lines and utility sources can be renamed in the Inspector lik
 - **Import** lives on the resort list page ("Import ski resort"), adds the plan as a new saved resort and shows an inline error for invalid files. The in-game Resort modal no longer has Import.
 
 `render.camera.zoomMax` raised to 10 (was 4, spec 2.5) so the player can get right down to the slopes.
+
+## Offline reasons and moving
+
+The Inspector explains why a lift, snow cannon or service is offline (`offlineReasons` in `lib/utilities`: what is missing and within how many metres) and offers Move for cannons, services and snowparks: click Move, then a spot on the map (Esc cancels). Moving is free; a cannon must still land next to water. Lifts and sources are not movable (a lift is a route; demolish and rebuild instead).

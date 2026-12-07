@@ -174,6 +174,26 @@ export function editLine(s: GameState, id: number, pts: Point[]): Result {
   return { ok: true, state: { ...paid, lines: s.lines.map((l) => (l.id === id ? line : l)) } };
 }
 
+/** Moves a cannon, service or park for free. A cannon must still be placed next to water. */
+export function moveObject(
+  s: GameState,
+  type: 'cannon' | 'service' | 'park',
+  id: number,
+  at: Point,
+): Result {
+  if (!inWorld(at)) return fail('Outside the map.');
+  const put = <T extends { id: number }>(xs: T[]) =>
+    xs.map((x) => (x.id === id ? { ...x, x: at.x, y: at.y } : x));
+  if (type === 'cannon') {
+    const c = s.cannons.find((x) => x.id === id);
+    if (!c) return fail('That object no longer exists.');
+    if (!cannonConnected(s, { ...c, ...at }, 'water')) return fail(NO_WATER);
+    return { ok: true, state: { ...s, cannons: put(s.cannons) } };
+  }
+  if (type === 'service') return { ok: true, state: { ...s, services: put(s.services) } };
+  return { ok: true, state: { ...s, parks: put(s.parks) } };
+}
+
 export type ObjectKind = 'piste' | 'lift' | 'cannon' | 'service' | 'park' | 'source' | 'line';
 /** Demolish without refund. Removing a source removes its lines; built-in sources stay. */
 export function demolish(s: GameState, type: ObjectKind, id: number): Result {

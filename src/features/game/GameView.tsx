@@ -221,7 +221,7 @@ export function GameView() {
       setCursor(c);
       if (c) {
         const st = useGame.getState();
-        if (st.tool === 'select' || st.tool === 'layers')
+        if ((st.tool === 'select' || st.tool === 'layers') && !st.moving)
           st.select(findObjectAt(st.game!, { x: c.x, y: c.y }));
         else st.click({ x: c.x, y: c.y });
       }
@@ -265,7 +265,8 @@ export function GameView() {
       else if (e.key === '0') set(resetCamera());
       else if (e.key === 'Enter') st.finishDraft();
       else if (e.key === 'Escape') {
-        if (st.draft.length) st.cancelDraft();
+        if (st.moving) useGame.setState({ moving: null });
+        else if (st.draft.length) st.cancelDraft();
         else if (st.tool !== 'select') st.setTool('select');
         else st.select(null);
       } else if (e.key === 'Delete' || e.key === 'Backspace') st.requestDelete();

@@ -9,6 +9,7 @@ import {
   buildService,
   buildSource,
   editLine,
+  moveObject,
   NO_POWER,
   demolish,
   type ObjectKind,
@@ -76,6 +77,8 @@ interface Store {
   pendingDelete: Ref | null;
   /** Id of the line whose route is being edited. */
   editing: number | null;
+  /** Object waiting for the next map click to be moved there. */
+  moving: Ref | null;
   notice: { title: string; text: string } | null;
   pickedMap: MapId;
   game: GameState | null;
@@ -108,6 +111,7 @@ interface Store {
   undoPoint: () => void;
   cancelDraft: () => void;
   editSelectedLine: () => void;
+  startMove: () => void;
   finishDraft: () => void;
   select: (r: Ref | null) => void;
   confirmDelete: () => void;
@@ -135,6 +139,8 @@ const fresh = {
   running: false,
   modal: null as Modal,
   layer: 'terrain' as Layer,
+  editing: null as number | null,
+  moving: null as Ref | null,
 };
 const milestoneName = (id: string) => MILESTONES.find((m) => m.id === id)?.name ?? id;
 
@@ -175,7 +181,6 @@ export const useGame = create<Store>((set, get) => {
     screen: 'home',
     resortId: null,
     pendingDelete: null,
-    editing: null,
     notice: null,
     pickedMap: 'hochgrat',
     game: null,
@@ -222,6 +227,7 @@ export const useGame = create<Store>((set, get) => {
         tool,
         draft: [],
         editing: null,
+        moving: null,
         selected: tool === 'select' ? get().selected : null,
       }),
     setKind: (patch) => set(patch),
@@ -230,6 +236,11 @@ export const useGame = create<Store>((set, get) => {
     undoPoint: () => set({ draft: get().draft.slice(0, -1) }),
     cancelDraft: () => set({ draft: [], editing: null }),
     // Loads the selected pipe or line into the route tool; undo trims it, clicks extend it.
+    startMove: () => {
+      const sel = get().selected;
+      if (sel && (sel.type === 'cannon' || sel.type === 'service' || sel.type === 'park'))
+        set({ moving: sel, tool: 'select' });
+    },
     editSelectedLine: () => {
       const { game, selected } = get();
       const line = selected?.type === 'line' ? game?.lines.find((l) => l.id === selected.id) : null;
@@ -245,8 +256,21 @@ export const useGame = create<Store>((set, get) => {
     setLayer: (layer) => set({ layer }),
 
     click: (p) => {
-      const { tool, game } = get();
+      const { tool, game, moving } = get();
       if (!game) return;
+      if (
+        moving &&
+        (moving.type === 'cannon' || moving.type === 'service' || moving.type === 'park')
+      ) {
+        const r = moveObject(game, moving.type, moving.id, p);
+        if (!r.ok) get().warn(COPY.notice.moveTitle, r.reason);
+        else {
+          set({ game: r.state, moving: null, selected: moving });
+          persist(r.state);
+          get().say(COPY.toast.moved);
+        }
+        return;
+      }
       if (ROUTE_TOOLS.includes(tool)) {
         const isLine = tool === 'waterLine' || tool === 'powerLine';
         const max = isLine ? CONFIG.utilityLine.maxPoints : CONFIG.piste.maxPoints;
