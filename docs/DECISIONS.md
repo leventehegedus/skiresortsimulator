@@ -63,3 +63,5 @@ Water pipes, power lines and utility sources can be renamed in the Inspector lik
 - **Selection:** a selected piste or lift keeps its own colours and blinks (450 ms) instead of turning yellow. The selected object's geometry is last in the buffer and the renderer skips it on the off phase.
 - **Poles:** where a power line starts on another power line, a pole stands on the parent line and a short wire connects the branch to it (`junctions()` in `lib/utilities`, render only).
 - **Import** lives on the resort list page ("Import ski resort"), adds the plan as a new saved resort and shows an inline error for invalid files. The in-game Resort modal no longer has Import.
+
+`render.camera.zoomMax` raised to 10 (was 4, spec 2.5) so the player can get right down to the slopes.

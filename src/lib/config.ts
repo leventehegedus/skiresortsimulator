@@ -357,7 +357,7 @@ export const CONFIG = {
       pitchMin: 0.16,
       pitchMax: 1.28,
       zoomMin: 0.56,
-      zoomMax: 4,
+      zoomMax: 10,
       defaultZoom: 1.3,
     },
     pick: { point: 24, line: 17, step: 0.42, maxDist: 430, bisect: 15 },
