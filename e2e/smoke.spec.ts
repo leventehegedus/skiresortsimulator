@@ -69,7 +69,7 @@ test('utility lines must start at a source', async ({ page }) => {
   const box = (await page.locator('canvas').first().boundingBox())!;
   await page.getByRole('button', { name: 'Utilities', exact: true }).click();
   await page.getByRole('radio', { name: /Power line/ }).click();
-  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 3);
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2 + 60);
   await expect(
     page.getByRole('status').filter({ hasText: 'Start the power line next to' }),
   ).toBeVisible();
