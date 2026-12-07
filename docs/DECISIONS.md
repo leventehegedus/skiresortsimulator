@@ -31,7 +31,7 @@ Restyled to match the reference site the user named: light theme (white `#fff`, 
 
 ## Steepness limit
 
-`CONFIG.piste.maxEffective = 55`: a route with any step above this effective gradient (%) is refused and a modal explains why (`notice` in the store); the draft stays so points can be undone. Known gap: with the spec thresholds (blue ≤ 25, red ≤ 40) the steepest step on any current map is about 35 %, so black pistes and the refusal are practically unreachable; only Silberkamm gets red. Changing thresholds would touch the rating fixtures, so it is left for the owner to decide.
+`CONFIG.piste.maxEffective = 45`: a route with any step above this effective gradient (%) is refused and a modal explains why (`notice` in the store); the draft stays so points can be undone. Limits set by the owner: blue ≤ 20, red ≤ 35, refusal above 45 (the spec had 25/40). The rating fixture rows were re-derived for these limits. The steepest step on any current map is about 35 %, so black and the refusal remain rare to unreachable on the current terrain.
 
 ## Render detail +30%
 

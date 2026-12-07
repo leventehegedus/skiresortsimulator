@@ -1,9 +1,11 @@
 // Computed from the spec formulas with a separate script. Never edit to make a test pass.
+// Rating rows re-derived by hand when the owner moved the limits to blue <= 20, red <= 35 (2026-12).
 export const PISTE_RATING: [grade: number, surface: number, effective: number, rating: string][] = [
   [20, 20, 20.0, 'blue'],
-  [25, 25, 25.0, 'blue'],
+  [25, 25, 25.0, 'red'],
   [26, 24, 25.76, 'red'],
-  [40, 40, 40.0, 'red'],
+  [35, 35, 35.0, 'red'],
+  [40, 40, 40.0, 'black'],
   [42, 30, 40.56, 'black'],
   [24, 45, 26.52, 'red'],
 ];

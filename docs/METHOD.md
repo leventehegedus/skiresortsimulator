@@ -3,7 +3,7 @@
 All numbers are in `src/lib/config.ts`. Tests: `src/lib/**/*.test.ts`, fixtures in `src/lib/__fixtures__/`.
 
 - **Terrain** `terrain/elevation.ts`: port of `v5SampleElevation` on the 1600×1100 authored space. Gameplay field 210×145 = 0.34 raw + 0.66 smoothed (5×5 [1,4,6,4,1]), bilinear sampling.
-- **Piste rating** `build/piste.ts`: steps ≤ 16 units; effective = 0.88 grade + 0.12 surface; blue ≤ 25, red ≤ 40, else black.
+- **Piste rating** `build/piste.ts`: steps ≤ 16 units; effective = 0.88 grade + 0.12 surface; blue ≤ 20, red ≤ 35, else black; steps above 45 cannot be built.
 - **Costs** `build/costs.ts`, `build/actions.ts`: piste max(18k, km×72k); lift base + km×perKm; no refunds; purchases draw credit when cash is short.
 - **Utilities** `utilities/network.ts`: reach 112 (built-in) / 78 (built) / line reach per asset; lift capacity scaled by power ratio.
 - **Demand** `sim/demand.ts`, **finance** `sim/finance.ts`, **credit** `sim/credit.ts`, **weather and snow** `sim/weather.ts`, **satisfaction** `sim/satisfaction.ts`, **day step** `sim/day.ts` follow section 3C in order.
