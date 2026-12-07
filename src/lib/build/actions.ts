@@ -19,7 +19,15 @@ import type { GameState, Point, UtilityKind } from '../types';
 import { cannonRadius, isUnlocked, liftCost, price } from './costs';
 import { inWorld, validateRoute } from './placement';
 import { distToPath } from '../geometry';
-import { checkSpan, liftEnds, makePiste, maxUphill, routeLengthKm, steepest } from './piste';
+import {
+  checkSpan,
+  liftEnds,
+  makePiste,
+  rateRoute,
+  maxUphill,
+  routeLengthKm,
+  steepest,
+} from './piste';
 
 export type Result = { ok: true; state: GameState } | { ok: false; reason: string };
 const fail = (reason: string): Result => ({ ok: false, reason });
@@ -58,21 +66,28 @@ export const NO_WATER =
   'No water here. A snow cannon must be placed close to a water pipe or reservoir. Build a water pipe first.';
 const NOPAY = 'Not enough funds, even with the recovery credit.';
 
+const tooSteep = (worst: number) =>
+  `Too steep to build: a section reaches ${Math.round(worst)}% gradient and the limit is ${CONFIG.piste.maxEffective}%. Move the route to gentler ground.`;
+const tooUphill = (climb: number) =>
+  `Too much uphill: a section climbs ${Math.round(climb)}% and the limit is ${CONFIG.piste.maxUphill}%. Draw the piste downhill, starting at the top of a lift or on another piste.`;
+
+/** Why the leg between two piste points cannot be built, or null when it can. */
+export function pisteLegProblem(a: Point, b: Point, field: HeightField): string | null {
+  const worst = steepest(rateRoute([a, b], field));
+  if (worst > CONFIG.piste.maxEffective) return tooSteep(worst);
+  const climb = maxUphill([a, b], field);
+  return climb > CONFIG.piste.maxUphill ? tooUphill(climb) : null;
+}
+
 export function buildPiste(s: GameState, field: HeightField, pts: Point[], name?: string): Result {
   const v = validateRoute(pts);
   if (!v.ok) return fail(v.reason);
   const p0 = makePiste(s.nextId, name ?? `Piste ${s.pistes.length + 1}`, pts, field);
   const worst = steepest(p0.segments);
-  if (worst > CONFIG.piste.maxEffective)
-    return fail(
-      `Too steep to build: a section reaches ${Math.round(worst)}% gradient and the limit is ${CONFIG.piste.maxEffective}%. Move the route to gentler ground.`,
-    );
+  if (worst > CONFIG.piste.maxEffective) return fail(tooSteep(worst));
   const p = { ...p0, cost: price(p0.cost) };
   const climb = maxUphill(pts, field);
-  if (climb > CONFIG.piste.maxUphill)
-    return fail(
-      `Too much uphill: a section climbs ${Math.round(climb)}% and the limit is ${CONFIG.piste.maxUphill}%. Draw the piste downhill, starting at the top of a lift or on another piste.`,
-    );
+  if (climb > CONFIG.piste.maxUphill) return fail(tooUphill(climb));
   if (!startsAtLift(s, field, pts[0]!)) return fail(PISTE_START);
   if (!endsAtLiftOrPiste(s, field, pts[pts.length - 1]!)) return fail(PISTE_END);
   const paid = pay(s, p.cost);

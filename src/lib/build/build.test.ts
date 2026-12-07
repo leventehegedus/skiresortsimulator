@@ -20,6 +20,7 @@ import {
   buildPiste,
   editLine,
   moveObject,
+  pisteLegProblem,
   moveTower,
   towerAt,
 } from './actions';
@@ -48,7 +49,8 @@ describe('routes', () => {
     const p = (n: number) => Array.from({ length: n }, (_, i) => ({ x: i * 10, y: 5 }));
     expect(validateRoute(p(1)).ok).toBe(false);
     expect(validateRoute(p(2)).ok).toBe(true);
-    expect(validateRoute(p(19)).ok).toBe(false);
+    expect(validateRoute(p(100)).ok).toBe(true);
+    expect(validateRoute(p(101)).ok).toBe(false);
     expect(validateRoute(p(32), 32).ok).toBe(true);
   });
   test('rating splits legs into <=16 unit steps', () => {
@@ -223,5 +225,19 @@ describe('moving lift towers', () => {
   test('picks the nearest tower, or none', () => {
     expect(towerAt(l.points, { x: a.x + 5, y: a.y - 148 }, 60)).toBe(1);
     expect(towerAt(l.points, { x: a.x, y: a.y - 75 }, 10)).toBe(-1);
+  });
+});
+
+describe('piste leg check', () => {
+  test('a steep or uphill leg is flagged at once, a flat one is not', () => {
+    const n = 100;
+    const raw = new Float32Array((n + 1) ** 2);
+    for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) raw[j * (n + 1) + i] = 1000 + i * 200;
+    const f: HeightField = { nx: n, ny: n, raw, values: raw };
+    expect(pisteLegProblem({ x: 1000, y: 1000 }, { x: 1100, y: 1000 }, f)).toMatch(
+      /Too steep|uphill/,
+    );
+    expect(pisteLegProblem({ x: 1100, y: 1000 }, { x: 1000, y: 1000 }, f)).toMatch(/Too steep/);
+    expect(pisteLegProblem({ x: 1000, y: 1000 }, { x: 1000, y: 1100 }, f)).toBeNull();
   });
 });

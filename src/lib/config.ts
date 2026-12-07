@@ -74,10 +74,10 @@ export const CONFIG = {
     maxStep: 16,
     gradeWeight: 0.88,
     surfaceWeight: 0.12,
-    blueMax: 15,
-    redMax: 30,
+    blueMax: 20,
+    redMax: 40,
     /** Steepest effective gradient (%) a single step may have; steeper routes cannot be built. */
-    maxEffective: 40,
+    maxEffective: 50,
     /** Steepest climb (%) any step of a piste may have. Pistes run downhill from a lift. */
     maxUphill: 5,
     /** How close (map units) a piste end must be to a lift station or another piste to connect. */
@@ -85,7 +85,7 @@ export const CONFIG = {
     minCost: 18000,
     perKm: 72000,
     minPoints: 2,
-    maxPoints: 18,
+    maxPoints: 100,
   },
   utilityLine: { maxPoints: 32, minCost: 9000, perKmWater: 52000, perKmPower: 67000 },
   /** Lift towers: the longest span (m) between two towers, tower height, and cable sag as a fraction of the span. */

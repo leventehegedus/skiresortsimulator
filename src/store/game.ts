@@ -14,6 +14,7 @@ import {
   moveObject,
   NO_POWER,
   spanProblem,
+  pisteLegProblem,
   PISTE_START,
   startsAtLift,
   demolish,
@@ -340,6 +341,13 @@ export const useGame = create<Store>((set, get) => {
         if (tool === 'lift' && get().draft.length === 0 && !canStartLift(game, p)) {
           set({ notice: { title: COPY.notice.liftTitle, text: NO_POWER } });
           return;
+        }
+        if (tool === 'piste' && get().draft.length > 0) {
+          const bad = pisteLegProblem(get().draft.at(-1)!, p, getTerrain(game.mapId).field);
+          if (bad) {
+            get().warn(COPY.notice.pisteTitle, bad);
+            return;
+          }
         }
         if (tool === 'lift' && get().draft.length > 0) {
           const bad = spanProblem(get().draft.at(-1)!, p, getTerrain(game.mapId).field);
