@@ -202,9 +202,8 @@ export function GameView() {
       return;
     }
     if (!d) return;
-    // Right/middle drag orbits. Left drag orbits in select/layers mode, pans in build tools.
-    const orbitTool = tool === 'select' || tool === 'layers';
-    if (d.shift || (d.button === 0 && !orbitTool && !d.touch)) set(pan(camRef.current, dx, dy, h));
+    // Same in every tool: drag orbits, Shift-drag pans.
+    if (d.shift) set(pan(camRef.current, dx, dy, h));
     else set(orbit(camRef.current, dx, dy));
   };
   const onUp = (e: React.PointerEvent) => {

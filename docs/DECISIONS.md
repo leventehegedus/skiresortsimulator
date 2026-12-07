@@ -21,7 +21,7 @@
 
 - **Free building.** `CONFIG.freeBuilding = true` makes every build cost 0 via `price()` in `src/lib/build/costs.ts`. Daily operating costs, credit and finance still run. Set the flag to `false` to restore prices; stored `cost` on objects follows the flag.
 - **Multiple resorts.** Saves moved from one slot to an index (`alpine-architect-resorts`) plus one entry per resort (`alpine-architect-resort:<id>`). The old single slot is migrated on first home screen load. Resort names live in the index, not in `GameState`, so the save schema is unchanged.
-- **Camera.** Left-drag pans in build tools and orbits in Inspect/Layers; right-drag always orbits. Wheel zooms toward the cursor. `zoomMax` raised from the spec's 2.5 to 4 and the default zoom is 1.3 (bigger map). Reset view and Choose another mountain buttons removed; `0` still resets, "My resorts" is in the Resort modal.
+- **Camera.** Left-drag orbits in every tool (same as Inspect); Shift-drag pans. Wheel zooms toward the cursor. `zoomMax` raised from the spec's 2.5 to 4 and the default zoom is 1.3 (bigger map). Reset view and Choose another mountain buttons removed; `0` still resets, "My resorts" is in the Resort modal.
 - **Right panel removed.** Satisfaction, save/export/import and reset moved to the Resort modal. Inspector stays in the Inspect drawer. Pistes and Lifts drawers list built items with select and delete.
 - **Delete asks first.** Every demolish (button, list, Delete key) goes through an in-app "Are you sure?" dialog.
 
