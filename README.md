@@ -16,7 +16,7 @@ Node 22+. Runs on tablets, laptops and desktops; phones are not supported. Game 
 
 ## Deploy
 
-Static build (`pnpm build` → `dist/`). On Vercel: framework preset "Vite", output `dist`.
+Static build (`pnpm build` → `dist/`), configured in `vercel.json`. Live: https://alpine-architect.vercel.app (`vercel deploy --prod`).
 
 ## Status
 
