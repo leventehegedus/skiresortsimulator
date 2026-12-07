@@ -86,7 +86,7 @@ export const DEV_NODES: DevNodeDef[] = [
     cost: 2,
     requires: [],
     desc: 'Upgrade to more powerful snowmaking equipment.',
-    effect: 'Cannon radius +40%',
+    effect: 'New cannons +18% radius · existing cannons reset to 140 units',
   },
   {
     id: 'snowmaking_3',
@@ -95,7 +95,7 @@ export const DEV_NODES: DevNodeDef[] = [
     cost: 4,
     requires: ['snowmaking_2'],
     desc: 'Improve water and energy efficiency across the mountain.',
-    effect: 'Cannon radius +90%',
+    effect: 'New cannons +38% radius · existing cannons reset to 190 units',
   },
   {
     id: 'snowmaking_automation',
@@ -104,7 +104,7 @@ export const DEV_NODES: DevNodeDef[] = [
     cost: 5,
     requires: ['snowmaking_3'],
     desc: 'Use weather-linked controls to maximise production during cold windows.',
-    effect: 'Cannon radius +140% · +35% snow production',
+    effect: 'Existing cannons reset to 240 units · +35% snow production',
   },
   {
     id: 'grooming',
@@ -158,7 +158,7 @@ export const DEV_NODES: DevNodeDef[] = [
     cost: 4,
     requires: ['wind_generation'],
     desc: 'Coordinate generation and demand across the resort.',
-    effect: 'Biomass CHP and grid efficiency',
+    effect: 'Biomass power plant',
   },
   {
     id: 'park_design',

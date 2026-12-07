@@ -6,6 +6,8 @@ export const eventActiveOn = (e: ResortEvent, day: number): boolean =>
 
 export function canScheduleEvent(unlocked: readonly string[], kind: EventKey): string | null {
   if (!unlocked.includes('event_management')) return 'Unlock the Resort event office first.';
+  if (kind === 'festival' && !unlocked.includes('mountain_festival'))
+    return 'Unlock the Mountain festival programme first.';
   if (kind === 'freestyle' && !unlocked.includes('park_competition'))
     return 'Freestyle competitions require Competition-grade park technology.';
   return null;

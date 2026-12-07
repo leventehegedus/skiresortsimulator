@@ -53,3 +53,32 @@ describe('day step', () => {
     expect(state.events[0]!.attended).toBeGreaterThan(0);
   });
 });
+
+describe('upgrade effects', () => {
+  test('mountain_festival gates festivals', async () => {
+    const { canScheduleEvent } = await import('../progress/events');
+    expect(canScheduleEvent(['event_management'], 'festival')).not.toBeNull();
+    expect(canScheduleEvent(['event_management', 'mountain_festival'], 'festival')).toBeNull();
+  });
+  test('grooming raises capacity, resilience raises power supply', async () => {
+    const { dayOutcome } = await import('./day');
+    const { balance } = await import('../utilities/network');
+    const s = starterResort();
+    const a = dayOutcome(s, s.weather, s.satisfaction).capacity;
+    const b = dayOutcome(
+      { ...s, unlocked: [...s.unlocked, 'grooming'] },
+      s.weather,
+      s.satisfaction,
+    ).capacity;
+    expect(b).toBeGreaterThan(a);
+    const p0 = balance(s).powerSupply;
+    expect(balance({ ...s, unlocked: ['utility_resilience'] }).powerSupply).toBeCloseTo(p0 * 1.18);
+  });
+  test('operating costs are a meaningful share of revenue', async () => {
+    const { dayOutcome } = await import('./day');
+    const s = starterResort();
+    const o = dayOutcome(s, s.weather, s.satisfaction);
+    expect(o.costs.total / o.revenue.total).toBeGreaterThan(0.15);
+    expect(o.profit).toBeGreaterThan(0);
+  });
+});

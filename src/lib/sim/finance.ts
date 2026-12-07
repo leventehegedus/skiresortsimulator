@@ -34,6 +34,7 @@ export interface FinanceInput {
   sources: UtilitySource[];
   lines: UtilityLine[];
   utility: UtilityBalance;
+  unlocked?: readonly string[];
 }
 
 export interface Revenue {
@@ -147,7 +148,12 @@ export function computeCosts(i: FinanceInput, revenueTotal: number): Costs {
       lineKm('water') * k.waterLineKm +
       lineKm('power') * k.powerLineKm) *
     util;
-  const snowparks = sum(i.parks, (p) => CONFIG.parks[p.kind].daily) * c.park * pct(b.park) * flex;
+  const snowparks =
+    sum(i.parks, (p) => CONFIG.parks[p.kind].daily) *
+    c.park *
+    pct(b.park) *
+    flex *
+    (i.unlocked?.includes('park_maintenance') ? CONFIG.upgrades.parkMaintenance : 1);
   const events =
     sum(i.activeEvents, (e) => CONFIG.eventTypes[e.kind].cost) * c.event * pct(b.event) * flex;
   const bus = i.bus.enabled
@@ -172,6 +178,7 @@ export function computeCosts(i: FinanceInput, revenueTotal: number): Costs {
     events,
     bus,
   };
+  for (const key of Object.keys(lines) as (keyof typeof lines)[]) lines[key] *= c.scale;
   let total = Object.values(lines).reduce((a, x) => a + x, 0);
   // Stabiliser: low funds and costs above 80% of revenue scale every cost line down to 80% of revenue.
   const cap = c.stabiliser.costShare * revenueTotal;

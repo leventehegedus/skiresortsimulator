@@ -66,9 +66,14 @@ export function dayOutcome(
     ticket: s.budgets.ticket,
     satisfaction,
     marketing: s.budgets.marketing,
-    serviceBoost: sn.workingServices.reduce((a, x) => a + CONFIG.services[x.kind].boost, 0),
+    serviceBoost:
+      sn.workingServices.reduce((a, x) => a + CONFIG.services[x.kind].boost, 0) *
+      (s.unlocked.includes('station_architecture') ? CONFIG.upgrades.stationAppeal : 1),
+    capacityMult: s.unlocked.includes('grooming') ? CONFIG.upgrades.groomingCapacity : 1,
     parkQuality: s.parks.reduce((a, p) => a + CONFIG.parks[p.kind].quality, 0),
-    buses: s.bus.enabled ? s.bus.buses : 0,
+    buses: s.bus.enabled
+      ? s.bus.buses * (s.unlocked.includes('electric_shuttles') ? CONFIG.upgrades.shuttleBus : 1)
+      : 0,
     busInterval: s.bus.interval,
     eventAttraction: active.reduce((a, e) => a + CONFIG.eventTypes[e.kind].attraction, 0),
   };
@@ -95,6 +100,7 @@ export function dayOutcome(
     sources: s.sources,
     lines: s.lines,
     utility: sn.b,
+    unlocked: s.unlocked,
   };
   const revenue = computeRevenue(fin);
   const costs = computeCosts(fin, revenue.total);

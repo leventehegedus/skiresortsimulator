@@ -10,3 +10,4 @@
 - **Lift power demand** uses the table in section 3A for all 8 lift types (the reference had defaults for some).
 - **Utility lines** store the `sourceId` that feeds them; a line near another line inherits its source. Removing a source removes every line with that id.
 - **Node 22 LTS** is the target (`engines >=22`); local dev runs on newer Node without issue.
+- **Checkpoint 1 decisions (approved):** upgrades now have real effects (utility_resilience ×1.18 power supply, electric_shuttles ×1.25 buses, park_maintenance ×0.8 park cost, station_architecture ×1.08 service boost, grooming ×1.15 capacity, mountain_festival gates festivals); snowmaking and smart_grid texts corrected; milestone DP ×2 (68 DP total vs 85 tree cost); operating costs scaled ×12 (`costs.scale`) because the spec formulas leave costs at ~3% of revenue.

@@ -259,6 +259,8 @@ export const CONFIG = {
     event: 0.075,
     bus: { perBus: 520, perTrip: 85 },
     flex: { base: 0.28, span: 0.72, useDiv: 0.58, useMin: 0.12 },
+    // Balance: the spec formulas alone leave costs near 3% of revenue, so operating costs are scaled.
+    scale: 12,
     stabiliser: { fundsBelow: 5_000_000, costShare: 0.8 },
   },
   credit: {
@@ -319,6 +321,14 @@ export const CONFIG = {
     powered: 3,
     cannons: 3,
   },
+  upgrades: {
+    resiliencePower: 1.18,
+    shuttleBus: 1.25,
+    parkMaintenance: 0.8,
+    stationAppeal: 1.08,
+    groomingCapacity: 1.15,
+  },
+  milestonePointsMult: 2,
   save: { version: 1, key: 'alpine-architect-save' },
 } as const;
 

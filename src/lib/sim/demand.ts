@@ -25,6 +25,8 @@ export interface DemandInput {
   busInterval: number;
   /** Sum of attraction of events active today. */
   eventAttraction: number;
+  /** Capacity multiplier from upgrades (grooming fleet). Defaults to 1. */
+  capacityMult?: number;
 }
 
 export interface DemandResult {
@@ -61,7 +63,10 @@ export function computeDemand(i: DemandInput): DemandResult {
     clamp(d.condition.base + i.condition * d.condition.mult, d.condition.min, d.condition.max);
   const liftDay = i.liftCap * d.liftHourToDay;
   const kmCap = i.pisteKm * d.kmCapacity;
-  const capacity = Math.max(1, Math.round(Math.min(liftDay, kmCap) * reliability * pisteEff));
+  const capacity = Math.max(
+    1,
+    Math.round(Math.min(liftDay, kmCap) * reliability * pisteEff * (i.capacityMult ?? 1)),
+  );
   const snowF = clamp(
     d.snow.base + (i.snowCm / d.snow.divisor) * d.snow.span,
     d.snow.min,

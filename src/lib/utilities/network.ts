@@ -18,6 +18,7 @@ export interface UtilityWorld {
   lifts: Lift[];
   cannons: Cannon[];
   services: Service[];
+  unlocked?: readonly string[];
 }
 const R = CONFIG.utilities.reach;
 
@@ -118,8 +119,10 @@ export function balance(w: UtilityWorld): UtilityBalance {
   }
   const sum = (k: UtilityKind) =>
     w.sources.filter((s) => s.kind === k).reduce((a, s) => a + s.capacity, 0);
-  const waterSupply = sum('water'),
-    powerSupply = sum('power');
+  const waterSupply = sum('water');
+  const powerSupply =
+    sum('power') *
+    (w.unlocked?.includes('utility_resilience') ? CONFIG.upgrades.resiliencePower : 1);
   return {
     water,
     power,

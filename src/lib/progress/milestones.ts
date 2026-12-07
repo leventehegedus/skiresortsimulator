@@ -58,7 +58,7 @@ export function evaluateMilestones(s: GameState): { state: GameState; newly: str
     state: {
       ...s,
       earned: [...s.earned, ...newly.map((m) => m.id)],
-      devPoints: s.devPoints + newly.reduce((a, m) => a + m.points, 0),
+      devPoints: s.devPoints + newly.reduce((a, m) => a + m.points * CONFIG.milestonePointsMult, 0),
     },
     newly: newly.map((m) => m.id),
   };
