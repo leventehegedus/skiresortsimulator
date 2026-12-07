@@ -39,9 +39,10 @@ export const priceFactor = (ticket: number): number => {
   const p = CONFIG.demand.price;
   return clamp(Math.exp(-p.k * (ticket - p.ref)), p.min, p.max);
 };
-export const seasonDay = (day: number): number => (day - 1) % CONFIG.demand.season.length;
+/** 1-based day within the 160-day season, as in the reference. */
+export const seasonDay = (day: number): number => ((day - 1) % CONFIG.demand.season.length) + 1;
 export function seasonFactor(day: number): number {
-  const phase = seasonDay(day) + 1;
+  const phase = seasonDay(day);
   for (const [limit, f] of CONFIG.demand.season.phases) if (phase <= limit) return f;
   return CONFIG.demand.season.last;
 }

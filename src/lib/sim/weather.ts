@@ -9,7 +9,7 @@ const range = (r: number, [lo, hi]: readonly [number, number]) => lo + r * (hi -
 export function rollWeather(day: number, rng: Rng): Weather {
   const w = CONFIG.weather;
   const sd = seasonDay(day);
-  const storm = rng() < w.stormP + (day > w.stormLateDay ? w.stormLate : 0);
+  const storm = rng() < w.stormP + (sd > w.stormLateDay ? w.stormLate : 0);
   let temp = w.tempBase + (sd / CONFIG.demand.season.length) * w.tempSpan;
   temp += (rng() - 0.5) * (storm ? w.swingStorm : w.swingCalm) + (storm ? w.stormBias : 0);
   const wind = Math.round(range(rng(), storm ? w.wind.storm : w.wind.calm));
