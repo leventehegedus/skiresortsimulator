@@ -53,7 +53,7 @@ export function Shell() {
       <div className="relative flex min-h-0 flex-1">
         <Rail onToggleDrawer={() => setDrawer(true)} />
         {drawer && (
-          <div className="absolute inset-y-0 left-[66px] z-30 flex min-[1050px]:static">
+          <div className="absolute inset-y-0 left-14 z-30 flex min-[1050px]:static">
             <Drawer />
             <button
               type="button"

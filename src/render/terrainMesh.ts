@@ -57,11 +57,20 @@ export function vertexColor(
 ): RGB {
   const floor = CONFIG.maps[map.id as MapId].floor;
   const base = terrainColor(map, e, forest);
+  const slopePct = Math.tan((slopeDeg * Math.PI) / 180) * 100;
   switch (style) {
     case 'elevation':
       return ELEVATION_COLORS[Math.min(4, Math.max(0, Math.floor((e - floor) / 400)))]!;
     case 'slope':
-      return SLOPE_COLORS[slopeDeg < 6 ? 0 : slopeDeg < 12 ? 1 : slopeDeg < 18 ? 2 : 3]!;
+      return SLOPE_COLORS[
+        slopePct <= CONFIG.piste.blueMax
+          ? 0
+          : slopePct <= CONFIG.piste.redMax
+            ? 1
+            : slopePct <= CONFIG.piste.maxEffective
+              ? 2
+              : 3
+      ]!;
     case 'aspect':
       return ASPECT_COLORS[Math.floor(((aspectDeg + 22.5) % 360) / 45) % 8]!;
     case 'environment':

@@ -18,7 +18,7 @@ export default {
         danger: '#b3261e',
       },
       fontFamily: {
-        sans: ['"Space Mono"', 'ui-monospace', 'monospace'],
+        sans: ['"Inter Variable"', 'Inter', 'system-ui', 'sans-serif'],
         display: ['"Helvetica Neue"', 'Helvetica', 'Arial', 'sans-serif'],
       },
       borderRadius: { lg: '2px', xl: '2px', '2xl': '2px' },

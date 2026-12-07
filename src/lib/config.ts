@@ -71,10 +71,10 @@ export const CONFIG = {
     maxStep: 16,
     gradeWeight: 0.88,
     surfaceWeight: 0.12,
-    blueMax: 20,
-    redMax: 35,
+    blueMax: 15,
+    redMax: 30,
     /** Steepest effective gradient (%) a single step may have; steeper routes cannot be built. */
-    maxEffective: 45,
+    maxEffective: 40,
     minCost: 18000,
     perKm: 72000,
     minPoints: 2,

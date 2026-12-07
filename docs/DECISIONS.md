@@ -31,8 +31,12 @@ Restyled to match the reference site the user named: light theme (white `#fff`, 
 
 ## Steepness limit
 
-`CONFIG.piste.maxEffective = 45`: a route with any step above this effective gradient (%) is refused and a modal explains why (`notice` in the store); the draft stays so points can be undone. Limits set by the owner: blue ≤ 20, red ≤ 35, refusal above 45 (the spec had 25/40). The rating fixture rows were re-derived for these limits. The steepest step on any current map is about 35 %, so black and the refusal remain rare to unreachable on the current terrain.
+`CONFIG.piste.maxEffective = 40`: a route with any step above this effective gradient (%) is refused and a modal explains why (`notice` in the store); the draft stays so points can be undone. Limits set by the owner: blue ≤ 15, red ≤ 30, refusal above 40 (the spec had 25/40). The Slope layer bands and legend read the same config values. The rating fixture rows were re-derived for these limits. The steepest step on any current map is about 35 %, so black and the refusal remain rare to unreachable on the current terrain.
 
 ## Render detail +30%
 
 `render.meshDetail = 1.3`: the terrain render grid is 1.3x finer per axis (273 x 189 cells, bilinear samples of the unchanged 210 x 145 gameplay field, so rules and picking stay consistent). `render.roundDetail = 1.3` raises segment counts of round parts and tower density by 1.3x; lift towers gained a cross-arm and stations a roof.
+
+## Typeface and rail
+
+Body font changed to Inter (self-hosted, sans-serif) instead of Space Mono. The tool rail uses SVG icons with a hover/focus tooltip; the accessible name stays the tool label. The top bar has a 'My resorts' button (saves, then returns to the resort list). Finishing a piste/lift keeps the current tool so several can be drawn in a row.

@@ -1,4 +1,5 @@
 // UI copy. Extend per feature; nothing user-facing belongs in components.
+import { CONFIG } from '@/lib/config';
 export const COPY = {
   unsupported: {
     title: 'Tablet or larger screen needed',
@@ -195,7 +196,7 @@ export const COPY = {
   layerLegend: {
     terrain: 'Natural ground colours',
     elevation: 'Five height bands, low (green) to summit (white)',
-    slope: 'Green < 6° · yellow < 12° · orange < 18° · red 18°+',
+    slope: `Green up to ${CONFIG.piste.blueMax}% · yellow up to ${CONFIG.piste.redMax}% · orange up to ${CONFIG.piste.maxEffective}% · red above (cannot be built)`,
     aspect: 'Eight compass sectors, N to NW',
     difficulty: 'Pistes drawn wide in their difficulty colour',
     lifts: 'Purple rings: guest access around stations',

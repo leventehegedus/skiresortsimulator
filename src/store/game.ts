@@ -280,7 +280,6 @@ export const useGame = create<Store>((set, get) => {
           name = `${LIFT_LABELS[k]} ${game.lifts.filter((l) => l.kind === k).length + 1}`;
         commit(buildLift(game, k, draft, name), 'lift', name);
       }
-      if (get().draft.length === 0) set({ tool: 'select' });
     },
 
     confirmDelete: () => {

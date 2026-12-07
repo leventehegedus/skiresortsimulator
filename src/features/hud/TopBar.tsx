@@ -15,12 +15,19 @@ const btn =
   'shrink-0 rounded-lg px-2.5 py-1.5 text-xs font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-ice';
 
 export function TopBar() {
-  const { game: g, running, speed, toggleRun, setSpeed, setModal } = useGame();
+  const { game: g, running, speed, toggleRun, setSpeed, setModal, goHome } = useGame();
   if (!g) return null;
   const map = MAPS[g.mapId]!;
   const pisteKm = g.pistes.reduce((a, p) => a + p.lengthKm, 0);
   return (
     <header className="flex h-14 shrink-0 items-center gap-3 overflow-x-auto text-xs border-b border-ink/20 bg-panel px-4">
+      <button
+        type="button"
+        onClick={goHome}
+        className={`${btn} border border-ink/30 hover:bg-panel-2`}
+      >
+        ← {COPY.home.myResorts}
+      </button>
       <div className="shrink-0">
         <div className="text-sm font-bold text-ice">Alpine Architect</div>
         <div className="text-[11px] text-muted">
