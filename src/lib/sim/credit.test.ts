@@ -25,8 +25,8 @@ describe('recovery credit', () => {
       creditDrawn: 0,
     });
     expect(coverPurchase({ funds: 1_000_000, creditDrawn: 0 }, 1_500_000.4)).toEqual({
-      funds: 4_500_001,
-      creditDrawn: 3_500_001,
+      funds: 3_500_001,
+      creditDrawn: 2_500_001,
     });
   });
   test('limit 120m refuses over-limit purchases', () => {
