@@ -11,6 +11,8 @@ import {
   editLine,
   moveObject,
   NO_POWER,
+  PISTE_START,
+  startsAtLift,
   demolish,
   type ObjectKind,
   type Result,
@@ -276,6 +278,14 @@ export const useGame = create<Store>((set, get) => {
         const max = isLine ? CONFIG.utilityLine.maxPoints : CONFIG.piste.maxPoints;
         if (get().draft.length >= max) {
           get().warn(COPY.notice.routeTitle, COPY.notice.maxPoints(max));
+          return;
+        }
+        if (
+          tool === 'piste' &&
+          get().draft.length === 0 &&
+          !startsAtLift(game, getTerrain(game.mapId).field, p)
+        ) {
+          get().warn(COPY.notice.pisteTitle, PISTE_START);
           return;
         }
         if (isLine && get().draft.length === 0) {

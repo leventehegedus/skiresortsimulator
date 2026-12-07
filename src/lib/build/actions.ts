@@ -12,7 +12,8 @@ import { canStartLift, cannonConnected, planLine, removeSource } from '../utilit
 import type { GameState, Point, UtilityKind } from '../types';
 import { cannonRadius, isUnlocked, liftCost, price } from './costs';
 import { inWorld, validateRoute } from './placement';
-import { makePiste, routeLengthKm, steepest } from './piste';
+import { distToPath } from '../geometry';
+import { liftEnds, makePiste, maxUphill, routeLengthKm, steepest } from './piste';
 
 export type Result = { ok: true; state: GameState } | { ok: false; reason: string };
 const fail = (reason: string): Result => ({ ok: false, reason });
@@ -24,6 +25,25 @@ function pay(s: GameState, cost: number): GameState | null {
 }
 export const defaultLineName = (kind: UtilityKind, n: number): string =>
   `${kind === 'water' ? 'Water pipe' : 'Power line'} ${n}`;
+export const PISTE_START =
+  'A piste must start at the top station of a lift. Start the route next to the upper end of a lift.';
+export const PISTE_END =
+  'A piste must end at another piste or at the bottom station of a lift. Finish the route next to one of them.';
+
+/** True when p is at the top station of a lift. */
+export const startsAtLift = (s: GameState, field: HeightField, p: Point): boolean =>
+  s.lifts.some((l) =>
+    liftEnds(l.points, field).tops.some(
+      (t) => Math.hypot(p.x - t.x, p.y - t.y) <= CONFIG.piste.connectReach,
+    ),
+  );
+const endsAtLiftOrPiste = (s: GameState, field: HeightField, p: Point): boolean =>
+  s.lifts.some((l) =>
+    liftEnds(l.points, field).bottoms.some(
+      (b) => Math.hypot(p.x - b.x, p.y - b.y) <= CONFIG.piste.connectReach,
+    ),
+  ) || s.pistes.some((o) => distToPath(p, o.points) <= CONFIG.piste.connectReach);
+
 export const NO_POWER =
   'No power here. A lift station must be built close to a power source or power line. Build a substation or power line first.';
 export const NO_WATER =
@@ -40,6 +60,13 @@ export function buildPiste(s: GameState, field: HeightField, pts: Point[], name?
       `Too steep to build: a section reaches ${Math.round(worst)}% gradient and the limit is ${CONFIG.piste.maxEffective}%. Move the route to gentler ground.`,
     );
   const p = { ...p0, cost: price(p0.cost) };
+  const climb = maxUphill(pts, field);
+  if (climb > CONFIG.piste.maxUphill)
+    return fail(
+      `Too much uphill: a section climbs ${Math.round(climb)}% and the limit is ${CONFIG.piste.maxUphill}%. Draw the piste downhill, starting at the top of a lift.`,
+    );
+  if (!startsAtLift(s, field, pts[0]!)) return fail(PISTE_START);
+  if (!endsAtLiftOrPiste(s, field, pts[pts.length - 1]!)) return fail(PISTE_END);
   const paid = pay(s, p.cost);
   return paid
     ? { ok: true, state: { ...paid, pistes: [...s.pistes, p], nextId: s.nextId + 1 } }

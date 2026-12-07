@@ -69,3 +69,7 @@ Water pipes, power lines and utility sources can be renamed in the Inspector lik
 ## Offline reasons and moving
 
 The Inspector explains why a lift, snow cannon or service is offline (`offlineReasons` in `lib/utilities`: what is missing and within how many metres) and offers Move for cannons, services and snowparks: click Move, then a spot on the map (Esc cancels). Moving is free; a cannon must still land next to water. Lifts and sources are not movable (a lift is a route; demolish and rebuild instead).
+
+## Piste rules
+
+A piste must start at the top station of a lift (within `piste.connectReach` = 80 units), must end at another piste or at a lift's bottom station, and no step may climb more than `piste.maxUphill` = 5 % (measured on the smoothed field, since the raw terrain is too noisy for a drawn line). The first click is refused with a popup when it is not at a lift top; the other two checks run on Finish. On level ground (under 1 m between a lift's ends) either end counts as top and bottom. The starter resort places its piste directly so the test scenario does not depend on these rules per map.

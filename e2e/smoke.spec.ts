@@ -7,6 +7,33 @@ const supply = async (page: Page, kind: 'Substation' | 'Reservoir', x: number, y
   await page.mouse.click(x, y);
 };
 
+/** Draws a piste between two lift stations; tries both directions because only one runs downhill. */
+const drawPiste = async (page: Page, a: { x: number; y: number }, b: { x: number; y: number }) => {
+  await page.getByRole('button', { name: 'Pistes', exact: true }).click();
+  const dialog = page.getByRole('dialog');
+  for (const [p, q] of [
+    [a, b],
+    [b, a],
+  ] as const) {
+    await page.mouse.click(p.x, p.y);
+    await page.waitForTimeout(100);
+    if (await dialog.isVisible()) {
+      await page.getByRole('button', { name: 'OK' }).click();
+      continue;
+    }
+    await page.mouse.click(q.x, q.y);
+    await page.getByRole('button', { name: 'Finish' }).click();
+    await page.waitForTimeout(200);
+    if (await dialog.isVisible()) {
+      await page.getByRole('button', { name: 'OK' }).click();
+      await page.keyboard.press('Escape');
+      continue;
+    }
+    return;
+  }
+  throw new Error('no direction gave a valid piste');
+};
+
 const newResort = async (page: Page) => {
   await page.getByRole('button', { name: 'New ski resort' }).click();
 };
@@ -27,14 +54,11 @@ test('choose a mountain, build a lift and a piste, demolish', async ({ page }) =
   await supply(page, 'Substation', cx - 40, cy + 100);
   await page.getByRole('button', { name: 'Lifts', exact: true }).click();
   await page.mouse.click(cx - 40, cy + 100);
-  await page.mouse.click(cx + 10, cy - 10);
+  await page.mouse.click(cx - 34, cy + 90);
   await page.keyboard.press('Enter');
   await expect(page.getByText('Lifts').first()).toBeVisible();
 
-  await page.getByRole('button', { name: 'Pistes', exact: true }).click();
-  await page.mouse.click(cx + 10, cy - 10);
-  await page.mouse.click(cx - 40, cy + 100);
-  await page.getByRole('button', { name: 'Finish' }).click();
+  await drawPiste(page, { x: cx - 34, y: cy + 90 }, { x: cx - 40, y: cy + 100 });
 
   await page.getByRole('button', { name: 'Lifts', exact: true }).click();
   await expect(page.getByRole('region', { name: 'Lifts' })).toContainText('(1)');
@@ -121,12 +145,9 @@ test('run days at 4x, change a budget, read the finance modal', async ({ page })
   await supply(page, 'Substation', cx - 40, cy + 100);
   await page.getByRole('button', { name: 'Lifts', exact: true }).click();
   await page.mouse.click(cx - 40, cy + 100);
-  await page.mouse.click(cx + 10, cy - 10);
+  await page.mouse.click(cx - 34, cy + 90);
   await page.keyboard.press('Enter');
-  await page.getByRole('button', { name: 'Pistes', exact: true }).click();
-  await page.mouse.click(cx + 10, cy - 10);
-  await page.mouse.click(cx - 40, cy + 100);
-  await page.keyboard.press('Enter');
+  await drawPiste(page, { x: cx - 34, y: cy + 90 }, { x: cx - 40, y: cy + 100 });
 
   await page.getByRole('button', { name: /Budget/ }).click();
   const dialog = page.getByRole('dialog', { name: 'Budget & pricing' });
@@ -187,12 +208,9 @@ test('smoke: build, run a day, save, reload, load', async ({ page }) => {
   await supply(page, 'Substation', cx - 40, cy + 100);
   await page.getByRole('button', { name: 'Lifts', exact: true }).click();
   await page.mouse.click(cx - 40, cy + 100);
-  await page.mouse.click(cx + 10, cy - 10);
+  await page.mouse.click(cx - 34, cy + 90);
   await page.keyboard.press('Enter');
-  await page.getByRole('button', { name: 'Pistes', exact: true }).click();
-  await page.mouse.click(cx + 10, cy - 10);
-  await page.mouse.click(cx - 40, cy + 100);
-  await page.keyboard.press('Enter');
+  await drawPiste(page, { x: cx - 34, y: cy + 90 }, { x: cx - 40, y: cy + 100 });
   await page.getByRole('radio', { name: '4×' }).click();
   await page.getByRole('button', { name: 'Start simulation' }).click();
   await expect(page.locator('header').first()).toContainText('Day2', { timeout: 6000 });

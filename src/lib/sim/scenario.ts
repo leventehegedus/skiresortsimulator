@@ -1,12 +1,6 @@
 import { MAPS } from '@/content/maps';
-import {
-  buildCannon,
-  buildLift,
-  buildLine,
-  buildPiste,
-  buildService,
-  type Result,
-} from '../build/actions';
+import { buildCannon, buildLift, buildLine, buildService, type Result } from '../build/actions';
+import { makePiste } from '../build/piste';
 import { buildHeightField } from '../terrain/elevation';
 import { newGame } from '../state';
 import type { GameState } from '../types';
@@ -30,13 +24,18 @@ export function starterResort(mapId: MapId = 'hochgrat'): GameState {
       { x: bx + 60, y: by - 800 },
     ]),
   );
-  s = must(
-    buildPiste(s, field, [
+  // Test data: placed directly so the starter piste does not depend on each map's uphill/lift rules.
+  const piste = makePiste(
+    s.nextId,
+    'Piste 1',
+    [
       { x: bx + 60, y: by - 800 },
       { x: bx + 20, y: by - 450 },
       { x: bx + 30, y: by - 70 },
-    ]),
+    ],
+    field,
   );
+  s = { ...s, pistes: [...s.pistes, piste], nextId: s.nextId + 1 };
   s = must(buildCannon(s, 'fan', { x: bx + 50, y: by - 20 }));
   s = must(buildCannon(s, 'fan', { x: bx - 20, y: by - 40 }));
   s = must(buildService(s, 'skiSchool', { x: bx + 70, y: by - 30 }));

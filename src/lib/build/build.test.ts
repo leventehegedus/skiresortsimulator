@@ -10,6 +10,7 @@ import { buildCannon, buildLift, buildLine, buildPiste, editLine, moveObject } f
 import { offlineReasons } from '../utilities/network';
 import { starterResort } from '../sim/scenario';
 import type { HeightField } from '../terrain/elevation';
+import type { GameState } from '../types';
 
 describe('piste rating fixtures', () => {
   test.each(PISTE_RATING)('grade %d surface %d', (g, s, eff, rating) => {
@@ -48,22 +49,51 @@ describe('routes', () => {
   });
 });
 
-describe('too steep to build', () => {
+describe('piste rules', () => {
   const field = (rise: number): HeightField => {
     const nx = 210,
       ny = 145,
       v = new Float32Array((nx + 1) * (ny + 1)).map((_, i) => (i % (nx + 1)) * rise);
     return { nx, ny, raw: v, values: v };
   };
-  const route = [
-    { x: 3000, y: 1000 },
-    { x: 3300, y: 1000 },
-  ];
-  test('a cliff is refused with a reason, flat ground is accepted', () => {
-    const r = buildPiste(starterResort(), field(1000), route);
+  const A = { x: 3000, y: 1000 },
+    B = { x: 3300, y: 1000 };
+  const withLift = (): GameState => ({
+    ...starterResort(),
+    pistes: [],
+    lifts: [
+      {
+        id: 700,
+        name: 'L',
+        kind: 'chair',
+        points: [A, B],
+        lengthKm: 3,
+        capacity: 1,
+        cost: 0,
+      },
+    ],
+  });
+  test('a cliff is refused as too steep', () => {
+    const r = buildPiste(withLift(), field(1000), [A, B]);
     expect(r.ok).toBe(false);
     if (!r.ok) expect(r.reason).toMatch(/Too steep/);
-    expect(buildPiste(starterResort(), field(0), route).ok).toBe(true);
+  });
+  test('flat route from lift top to lift bottom is accepted', () => {
+    expect(buildPiste(withLift(), field(0), [A, B]).ok).toBe(true);
+  });
+  test('a route that climbs more than 5% is refused', () => {
+    // 1 m of rise per cell (333 m) is about 0.3%, so use 30 m per cell: about 9%.
+    const r = buildPiste(withLift(), field(30), [A, B]);
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.reason).toMatch(/uphill/);
+  });
+  test('must start at a lift top and end at a lift bottom or another piste', () => {
+    const noStart = buildPiste(withLift(), field(0), [{ x: 500, y: 500 }, B]);
+    expect(noStart.ok).toBe(false);
+    if (!noStart.ok) expect(noStart.reason).toMatch(/start at the top station/);
+    const noEnd = buildPiste(withLift(), field(0), [A, { x: 3300, y: 1900 }]);
+    expect(noEnd.ok).toBe(false);
+    if (!noEnd.ok) expect(noEnd.reason).toMatch(/end at another piste/);
   });
 });
 

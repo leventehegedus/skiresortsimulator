@@ -75,6 +75,10 @@ export const CONFIG = {
     redMax: 30,
     /** Steepest effective gradient (%) a single step may have; steeper routes cannot be built. */
     maxEffective: 40,
+    /** Steepest climb (%) any step of a piste may have. Pistes run downhill from a lift. */
+    maxUphill: 5,
+    /** How close (map units) a piste end must be to a lift station or another piste to connect. */
+    connectReach: 80,
     minCost: 18000,
     perKm: 72000,
     minPoints: 2,

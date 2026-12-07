@@ -1,6 +1,6 @@
 import { CONFIG } from '../config';
 import type { HeightField } from '../terrain/elevation';
-import { rawElevationAt, slopeAt } from '../terrain/elevation';
+import { elevationAt, rawElevationAt, slopeAt } from '../terrain/elevation';
 import type { Difficulty, Piste, PisteSegment, Point } from '../types';
 
 /** Weighted effective gradient: grade on raw elevation, surface on the smoothed field. */
@@ -63,6 +63,26 @@ export function rateRoute(pts: Point[], field: HeightField): PisteSegment[] {
 /** Steepest effective gradient (%) over all steps of a route. */
 export const steepest = (segs: PisteSegment[]): number =>
   segs.reduce((m, s) => Math.max(m, s.effective), 0);
+
+/** Steepest climb (%) along the drawn direction; 0 for a route that only goes down. */
+export function maxUphill(pts: Point[], field: HeightField): number {
+  let worst = 0;
+  for (const { a, b, horizontalM } of routeSteps(pts)) {
+    // Smoothed field: the raw terrain is too noisy to judge a drawn line by.
+    const rise = elevationAt(field, b.x, b.y) - elevationAt(field, a.x, a.y);
+    worst = Math.max(worst, (rise / horizontalM) * 100);
+  }
+  return worst;
+}
+
+/** The upper and lower station of a lift. On level ground (under 1 m apart) either end counts as both. */
+export function liftEnds(pts: Point[], field: HeightField): { tops: Point[]; bottoms: Point[] } {
+  const a = pts[0]!,
+    b = pts[pts.length - 1]!;
+  const d = elevationAt(field, a.x, a.y) - elevationAt(field, b.x, b.y);
+  if (Math.abs(d) < 1) return { tops: [a, b], bottoms: [a, b] };
+  return d > 0 ? { tops: [a], bottoms: [b] } : { tops: [b], bottoms: [a] };
+}
 
 const ORDER: Difficulty[] = ['blue', 'red', 'black'];
 /** A piste is as hard as its hardest step. */
