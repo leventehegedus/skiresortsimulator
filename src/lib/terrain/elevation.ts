@@ -1,4 +1,5 @@
-import { CONFIG, type MapId } from '../config';
+import { CONFIG } from '../config';
+import { mapRange } from './generate';
 import { clamp } from '../util';
 import type { MapDef, Pt } from './types';
 
@@ -41,7 +42,7 @@ function distanceToPath(x: number, y: number, pts: Pt[]): number {
 
 /** Raw elevation in metres at a point in authored terrain space (1600 x 1100). Port of v5SampleElevation. */
 export function sampleRawElevation(map: MapDef, x: number, y: number): number {
-  const { floor, ceiling } = CONFIG.maps[map.id as MapId];
+  const { floor, ceiling } = mapRange(map);
   const id = map.id;
   const H = CONFIG.world.height / CONFIG.world.terrainScale;
   let value = floor + (H - y) * (id === 'glacier' ? 0.075 : 0.1);

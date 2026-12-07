@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { MAPS } from '@/content/maps';
+import { getMap } from '@/content/mapLookup';
 import { COPY } from '@/content/copy';
 import { findObjectAt } from '@/lib/build/select';
 import { elevationAt } from '@/lib/terrain/elevation';
 import { cannonHasUtilities, liftConnected, serviceWorks } from '@/lib/utilities/network';
 import type { V3 } from '@/render/math';
+import { snowDepthAt } from '@/lib/progress/snow';
 import { buildObjects } from '@/render/objects';
 import { buildTrees } from '@/render/trees';
 import { drawOverlay } from '@/render/overlay';
@@ -38,7 +39,7 @@ export function GameView() {
   const draft = useGame((s) => s.draft);
   const selected = useGame((s) => s.selected);
   const layer = useGame((s) => s.layer);
-  const map = MAPS[game.mapId]!;
+  const map = getMap(game.mapId)!;
   const glRef = useRef<HTMLCanvasElement>(null);
   const ovRef = useRef<HTMLCanvasElement>(null);
   const camRef = useRef<Camera>(defaultCamera());
@@ -127,10 +128,17 @@ export function GameView() {
   }, [terrain, map]);
 
   useEffect(() => {
-    const geo = buildObjects(game, draft, selected, terrain.mesh.heightAt, layer);
+    // Building with power: a blinking arrow marks where a power line or lift may start.
+    const arrows =
+      (tool === 'powerLine' || tool === 'lift') && draft.length === 0
+        ? game.sources.filter((x) => x.kind === 'power')
+        : [];
+    const geo = buildObjects(game, draft, selected, terrain.mesh.heightAt, layer, arrows, (p) =>
+      snowDepthAt(game, terrain.field, p),
+    );
     rendererRef.current?.setObjects(geo.vertices, geo.blinkFrom);
     dirty.current = true;
-  }, [game, draft, selected, terrain, layer]);
+  }, [game, draft, selected, terrain, layer, tool]);
 
   // Forest: rebuilt only when the map or the pistes/lifts it must keep clear of change.
   useEffect(() => {

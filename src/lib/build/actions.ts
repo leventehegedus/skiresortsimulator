@@ -13,7 +13,7 @@ import type { GameState, Point, UtilityKind } from '../types';
 import { cannonRadius, isUnlocked, liftCost, price } from './costs';
 import { inWorld, validateRoute } from './placement';
 import { distToPath } from '../geometry';
-import { liftEnds, makePiste, maxUphill, routeLengthKm, steepest } from './piste';
+import { checkSpan, liftEnds, makePiste, maxUphill, routeLengthKm, steepest } from './piste';
 
 export type Result = { ok: true; state: GameState } | { ok: false; reason: string };
 const fail = (reason: string): Result => ({ ok: false, reason });
@@ -26,17 +26,17 @@ function pay(s: GameState, cost: number): GameState | null {
 export const defaultLineName = (kind: UtilityKind, n: number): string =>
   `${kind === 'water' ? 'Water pipe' : 'Power line'} ${n}`;
 export const PISTE_START =
-  'A piste must start at the top station of a lift. Start the route next to the upper end of a lift.';
+  'A piste must start at the top station of a lift or on another piste. Start the route next to the upper end of a lift, or on an existing piste.';
 export const PISTE_END =
   'A piste must end at another piste or at the bottom station of a lift. Finish the route next to one of them.';
 
-/** True when p is at the top station of a lift. */
+/** True when p is at the top station of a lift or on an existing piste. */
 export const startsAtLift = (s: GameState, field: HeightField, p: Point): boolean =>
   s.lifts.some((l) =>
     liftEnds(l.points, field).tops.some(
       (t) => Math.hypot(p.x - t.x, p.y - t.y) <= CONFIG.piste.connectReach,
     ),
-  );
+  ) || s.pistes.some((o) => distToPath(p, o.points) <= CONFIG.piste.connectReach);
 const endsAtLiftOrPiste = (s: GameState, field: HeightField, p: Point): boolean =>
   s.lifts.some((l) =>
     liftEnds(l.points, field).bottoms.some(
@@ -63,7 +63,7 @@ export function buildPiste(s: GameState, field: HeightField, pts: Point[], name?
   const climb = maxUphill(pts, field);
   if (climb > CONFIG.piste.maxUphill)
     return fail(
-      `Too much uphill: a section climbs ${Math.round(climb)}% and the limit is ${CONFIG.piste.maxUphill}%. Draw the piste downhill, starting at the top of a lift.`,
+      `Too much uphill: a section climbs ${Math.round(climb)}% and the limit is ${CONFIG.piste.maxUphill}%. Draw the piste downhill, starting at the top of a lift or on another piste.`,
     );
   if (!startsAtLift(s, field, pts[0]!)) return fail(PISTE_START);
   if (!endsAtLiftOrPiste(s, field, pts[pts.length - 1]!)) return fail(PISTE_END);
@@ -72,12 +72,31 @@ export function buildPiste(s: GameState, field: HeightField, pts: Point[], name?
     ? { ok: true, state: { ...paid, pistes: [...s.pistes, p], nextId: s.nextId + 1 } }
     : fail(NOPAY);
 }
-export function buildLift(s: GameState, kind: LiftKey, pts: Point[], name?: string): Result {
+/** Why the cable between towers a and b cannot be built, or null when it can. */
+export function spanProblem(a: Point, b: Point, field: HeightField): string | null {
+  const c = checkSpan(a, b, field);
+  if (c.ok) return null;
+  return c.kind === 'long'
+    ? `Towers are ${c.m} m apart and the limit is ${CONFIG.liftSpan.maxM} m. Place the tower closer to the last one.`
+    : `The cable would touch the mountain about ${c.m} m from the last tower. Pick a spot where the cable clears the ground.`;
+}
+export function buildLift(
+  s: GameState,
+  kind: LiftKey,
+  pts: Point[],
+  name?: string,
+  field?: HeightField,
+): Result {
   if (!isUnlocked(CONFIG.lifts[kind].unlock, s.unlocked))
     return fail('Unlock this lift in the development tree first.');
   const v = validateRoute(pts);
   if (!v.ok) return fail(v.reason);
   if (!canStartLift(s, pts[0]!)) return fail(NO_POWER);
+  if (field)
+    for (let i = 1; i < pts.length; i++) {
+      const bad = spanProblem(pts[i - 1]!, pts[i]!, field);
+      if (bad) return fail(bad);
+    }
   const km = routeLengthKm(pts),
     cost = price(liftCost(kind, km));
   const paid = pay(s, cost);

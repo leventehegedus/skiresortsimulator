@@ -15,9 +15,16 @@ const SEL = rgb('#f0c77b'),
 const LIFT_COL = rgb('#2f3b46'),
   TOWER = rgb('#4b5560'),
   STATION = rgb('#d9e2e8');
-const WATER_COL = rgb('#3f9fd0'),
+const WATER_COL = rgb('#16a085'),
   POWER_COL = rgb('#e0b040');
 const POLE = rgb('#6b4f3a');
+const snowColor = (cm: number): RGB => {
+  const q = CONFIG.snowQuality;
+  return rgb(
+    cm < q.thinCm ? '#e0604f' : cm < q.goodCm ? '#e0b040' : cm < q.deepCm ? '#4caf6e' : '#4aa3e8',
+  );
+};
+const ARROW = rgb('#ffd400');
 const K = CONFIG.render.objectScale;
 const STATION_H = 1.25 * K,
   TOWER_H = 1.5 * K,
@@ -33,6 +40,10 @@ export function buildObjects(
   selected: Ref | null,
   heightAt: HeightAt,
   layer: Layer = 'terrain',
+  /** Spots that get a blinking arrow above them (where the player should start building). */
+  arrows: Point[] = [],
+  /** Snow depth (cm) at a map point, for the snow quality layer. */
+  snowAt: (p: Point) => number = () => 0,
 ): Geo {
   const g = new Geo();
   const at = (p: Point, off = 0.18): V3 => {
@@ -51,26 +62,24 @@ export function buildObjects(
     const crowd = rgb(
       game.prevCrowding < 40 ? '#5fbf8a' : game.prevCrowding < 70 ? '#e0b040' : '#e0604f',
     );
-    const width = layer === 'difficulty' ? 1.5 : 0.9;
+    const width = layer === 'difficulty' || layer === 'snowQuality' ? 1.5 : 0.9;
     steps.forEach((s, i) =>
       g.ribbon(
         [at(s.a, 0.14), at(s.b, 0.14)],
         width,
         layer === 'crowding'
           ? crowd
-          : rgb(DIFFICULTY_COLORS[p.segments[i]?.difficulty ?? p.rating]),
+          : layer === 'snowQuality'
+            ? snowColor(snowAt({ x: (s.a.x + s.b.x) / 2, y: (s.a.y + s.b.y) / 2 }))
+            : rgb(DIFFICULTY_COLORS[p.segments[i]?.difficulty ?? p.rating]),
       ),
     );
   };
   const drawLift = (l: (typeof game.lifts)[number]) => {
-    const path = follow(l.points, 0);
+    // Every clicked point is a tower; both ends are stations.
+    const path = l.points.map((p) => at(p, 0));
     const n = path.length;
-    // Towers on a regular spacing; both stations are towers too (index 0 and n - 1).
-    const every = Math.max(2, Math.round(n / Math.round(8 * CONFIG.render.roundDetail)));
-    const idx: number[] = [];
-    for (let i = 0; i < n - 1; i += every) idx.push(i);
-    if (n - 1 - idx[idx.length - 1]! < every / 2 && idx.length > 1) idx.pop();
-    idx.push(n - 1);
+    const idx = path.map((_, i) => i);
     const top = (i: number): V3 => [
       path[i]![0],
       path[i]![1] + (i === 0 || i === n - 1 ? STATION_H : TOWER_H),
@@ -94,11 +103,12 @@ export function buildObjects(
           // The cable sags a little between towers.
           const prev = pts[pts.length - 1]!;
           const span = Math.hypot(here[0] - prev[0], here[2] - prev[2]);
-          for (let m = 1; m < 4; m++) {
-            const u = m / 4;
+          const steps = Math.max(4, Math.ceil(span / (4 * K)));
+          for (let m = 1; m < steps; m++) {
+            const u = m / steps;
             pts.push([
               prev[0] + (here[0] - prev[0]) * u,
-              prev[1] + (here[1] - prev[1]) * u - span * 0.03 * 4 * u * (1 - u),
+              prev[1] + (here[1] - prev[1]) * u - span * CONFIG.liftSpan.sagFrac * 4 * u * (1 - u),
               prev[2] + (here[2] - prev[2]) * u,
             ]);
           }
@@ -187,10 +197,12 @@ export function buildObjects(
   }
   for (const s of game.sources) {
     const p = at(s, 0);
+    // The starting connections are large and bright so the player finds them at once.
+    const big = s.builtIn ? 9 : 1;
     g.box(
-      [p[0], p[1] + 0.4 * K, p[2]],
-      [1.2 * K, 0.8 * K, 1.2 * K],
-      s.kind === 'water' ? rgb('#4a9fbf') : rgb('#d0a34d'),
+      [p[0], p[1] + 0.4 * K * big, p[2]],
+      [1.2 * K * big, 0.8 * K * big, 1.2 * K * big],
+      s.kind === 'water' ? rgb('#16a085') : s.builtIn ? rgb('#d6249f') : rgb('#d0a34d'),
     );
   }
   // Layer overlays: coverage rings that show what each object reaches.
@@ -210,6 +222,12 @@ export function buildObjects(
   }
   // The selected piste or lift keeps its own colours and blinks (the renderer toggles this part).
   g.markBlink();
+  for (const a of arrows) {
+    const p = at(a, 0);
+    const y = p[1] + 16 * K;
+    g.cylinder([p[0], y + 5 * K, p[2]], 5 * K, 1.1 * K, 1.1 * K, ARROW, 6); // shaft
+    g.cylinder([p[0], y, p[2]], 5 * K, 0.05 * K, 3.4 * K, ARROW, 8); // head, point down
+  }
   for (const p of game.pistes) if (isSel('piste', p.id)) drawPiste(p);
   for (const l of game.lifts) if (isSel('lift', l.id)) drawLift(l);
   if (g.blinkFrom === g.count) g.blinkFrom = null;

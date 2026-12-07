@@ -11,6 +11,7 @@ import {
   editLine,
   moveObject,
   NO_POWER,
+  spanProblem,
   PISTE_START,
   startsAtLift,
   demolish,
@@ -62,6 +63,7 @@ export type Layer =
   | 'difficulty'
   | 'lifts'
   | 'snowmaking'
+  | 'snowQuality'
   | 'services'
   | 'environment'
   | 'crowding'
@@ -299,6 +301,13 @@ export const useGame = create<Store>((set, get) => {
           set({ notice: { title: COPY.notice.liftTitle, text: NO_POWER } });
           return;
         }
+        if (tool === 'lift' && get().draft.length > 0) {
+          const bad = spanProblem(get().draft.at(-1)!, p, getTerrain(game.mapId).field);
+          if (bad) {
+            get().warn(COPY.notice.towerTitle, bad);
+            return;
+          }
+        }
         set({ draft: [...get().draft, p] });
       } else if (tool === 'reservoir' || tool === 'substation' || tool === 'plant') {
         const kind = tool === 'plant' ? get().plantKind : tool;
@@ -366,7 +375,7 @@ export const useGame = create<Store>((set, get) => {
       } else {
         const k = get().liftKind,
           name = `${LIFT_LABELS[k]} ${game.lifts.filter((l) => l.kind === k).length + 1}`;
-        commit(buildLift(game, k, draft, name), 'lift', name);
+        commit(buildLift(game, k, draft, name, getTerrain(game.mapId).field), 'lift', name);
       }
     },
 

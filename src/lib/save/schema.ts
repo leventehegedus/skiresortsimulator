@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { CONFIG } from '../config';
+import { getMap } from '@/content/mapLookup';
 import type { GameState } from '../types';
 
 const keys = <T extends Record<string, unknown>>(o: T) =>
@@ -24,7 +25,7 @@ const budgets = z.object({
 });
 
 export const gameStateSchema = z.object({
-  mapId: z.enum(['hochgrat', 'silver', 'waldtal', 'glacier', 'drei']),
+  mapId: z.string().refine((id) => getMap(id) !== undefined, 'Unknown mountain'),
   day: z.number().int().min(1),
   funds: num,
   creditDrawn: num.min(0).max(CONFIG.credit.limit),

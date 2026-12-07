@@ -2,7 +2,14 @@ import { describe, expect, test } from 'vitest';
 import { LIFT_COSTS, PISTE_COSTS, PISTE_RATING } from '../__fixtures__/rules';
 import type { LiftKey } from '../config';
 import { liftCost, cannonRadius } from './costs';
-import { classify, effectiveGradient, pisteCost, rateRoute, overallRating } from './piste';
+import {
+  checkSpan,
+  classify,
+  effectiveGradient,
+  pisteCost,
+  rateRoute,
+  overallRating,
+} from './piste';
 import { validateRoute } from './placement';
 import { buildHeightField } from '../terrain/elevation';
 import { MAPS } from '@/content/maps';
@@ -149,5 +156,26 @@ describe('offline reasons and moving', () => {
     const ok = moveObject(s, 'cannon', 800, { x: built.x + 5, y: built.y });
     expect(ok.ok).toBe(true);
     expect(moveObject(s, 'cannon', 800, { x: 6800, y: 4600 }).ok).toBe(false);
+  });
+});
+
+describe('lift spans', () => {
+  const flat = (h: number): HeightField => ({
+    nx: 2,
+    ny: 2,
+    raw: new Float32Array(9).fill(h),
+    values: new Float32Array(9).fill(h),
+  });
+  test('short span over flat ground is fine, too long is refused', () => {
+    expect(checkSpan({ x: 100, y: 100 }, { x: 120, y: 100 }, flat(1000)).ok).toBe(true);
+    expect(checkSpan({ x: 100, y: 100 }, { x: 200, y: 100 }, flat(1000)).ok).toBe(false);
+  });
+  test('a ridge between towers blocks the cable', () => {
+    const f = flat(1000);
+    f.values[4] = 1100; // centre node
+    f.raw[4] = 1100;
+    const mid = (7000 / 2) * 1;
+    const r = checkSpan({ x: mid - 20, y: 2406 }, { x: mid + 20, y: 2406 }, f);
+    expect(r.ok).toBe(false);
   });
 });

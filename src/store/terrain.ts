@@ -1,4 +1,4 @@
-import { MAPS } from '@/content/maps';
+import { getMap } from '@/content/mapLookup';
 import type { MapId } from '@/lib/config';
 import { buildHeightField, type HeightField } from '@/lib/terrain/elevation';
 import { buildTerrainMesh, type TerrainMesh, type TerrainStyle } from '@/render/terrainMesh';
@@ -15,8 +15,8 @@ const meshes = new Map<string, TerrainMesh>();
 export function getTerrain(id: MapId): Terrain {
   let t = cache.get(id);
   if (!t) {
-    const field = buildHeightField(MAPS[id]!);
-    t = { field, mesh: buildTerrainMesh(MAPS[id]!, field) };
+    const field = buildHeightField(getMap(id)!);
+    t = { field, mesh: buildTerrainMesh(getMap(id)!, field) };
     cache.set(id, t);
   }
   return t;
@@ -28,7 +28,7 @@ export function getMesh(id: MapId, style: TerrainStyle): TerrainMesh {
   const key = `${id}:${style}`;
   let m = meshes.get(key);
   if (!m) {
-    m = buildTerrainMesh(MAPS[id]!, getTerrain(id).field, style);
+    m = buildTerrainMesh(getMap(id)!, getTerrain(id).field, style);
     meshes.set(key, m);
   }
   return m;
@@ -46,6 +46,7 @@ export const layerStyle = (l: Layer): TerrainStyle =>
     lifts: 'dim',
     services: 'dim',
     crowding: 'dim',
+    snowQuality: 'dim',
     snowmaking: 'snow',
     water: 'water',
     power: 'power',

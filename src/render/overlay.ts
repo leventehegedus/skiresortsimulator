@@ -1,5 +1,6 @@
-import { CONFIG, type MapId } from '@/lib/config';
+import { CONFIG } from '@/lib/config';
 import type { MapDef } from '@/lib/terrain/types';
+import { mapRange } from '@/lib/terrain/generate';
 import { distanceOf, project, type Camera } from './camera';
 import type { V3 } from './math';
 import { mapToScene } from './picking';
@@ -15,7 +16,7 @@ export function drawOverlay(
   offline: V3[] = [],
 ): void {
   ctx.clearRect(0, 0, w, h);
-  const floor = CONFIG.maps[map.id as MapId].floor,
+  const floor = mapRange(map).floor,
     dist = distanceOf(cam);
   ctx.font = '600 12px Inter Variable, system-ui, sans-serif';
   ctx.textAlign = 'center';

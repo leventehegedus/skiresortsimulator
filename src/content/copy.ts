@@ -39,6 +39,7 @@ export const COPY = {
     devTitle: 'Cannot unlock this',
     actionTitle: 'Cannot do that',
     importTitle: 'Cannot load this file',
+    towerTitle: 'Cannot place this tower',
     maxPoints: (n: number) =>
       `This route is at its limit of ${n} points. Finish it or undo a point before adding more.`,
     lineStart: (kind: 'water' | 'power') =>
@@ -77,6 +78,11 @@ export const COPY = {
     title: 'Choose your mountain',
     subtitle: 'Each mountain has its own terrain, climate and challenge.',
     start: 'Start building resort →',
+    customTitle: 'Random mountain',
+    customText: 'A freshly generated mountain. Choose how steep it is and how much forest it has.',
+    rugged: 'Ruggedness (rolling hills to sharp peaks)',
+    forest: 'Forest cover',
+    random: 'New random mountain',
   },
   game: {
     noWebgl:
@@ -236,6 +242,7 @@ export const COPY = {
     difficulty: 'Piste difficulty',
     lifts: 'Lift catchment',
     snowmaking: 'Snowmaking',
+    snowQuality: 'Snow quality',
     services: 'Services',
     environment: 'Environment',
     crowding: 'Crowding',
@@ -250,6 +257,8 @@ export const COPY = {
     difficulty: 'Pistes drawn wide in their difficulty colour',
     lifts: 'Purple rings: guest access around stations',
     snowmaking: 'Blue rings: cannon range',
+    snowQuality:
+      'Pistes by snow depth now: red thin, amber fair, green good, blue deep. Higher ground and cannon range hold more.',
     services: 'Rings: service reach',
     environment: 'Forest density and snowline',
     crowding: 'Piste tint: green calm, amber busy, red crowded',

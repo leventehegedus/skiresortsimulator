@@ -1,7 +1,8 @@
-import { CONFIG, type MapId } from '@/lib/config';
+import { CONFIG } from '@/lib/config';
 import { clamp } from '@/lib/util';
 import { elevationAt, slopeAt, type HeightField } from '@/lib/terrain/elevation';
 import type { MapDef } from '@/lib/terrain/types';
+import { mapRange } from '@/lib/terrain/generate';
 
 type RGB = [number, number, number];
 const hex = (h: string): RGB => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255) as RGB;
@@ -22,7 +23,7 @@ export function forestStrength(map: MapDef, x: number, y: number): number {
 
 /** Ground colour from elevation band and forest cover (terrain layer). */
 export function terrainColor(map: MapDef, e: number, forest: number): RGB {
-  const floor = CONFIG.maps[map.id as MapId].floor;
+  const floor = mapRange(map).floor;
   // Winter landscape: snow everywhere, bluish shade in the forests and near the snowline.
   if (e > map.snowline) return hex(map.id === 'glacier' ? '#e3eff7' : '#f6f9fb');
   if (e > map.snowline - 260) return mix(hex('#eef3f6'), hex('#d3dde3'), 0.5);
@@ -57,7 +58,7 @@ export function vertexColor(
   slopeDeg: number,
   aspectDeg: number,
 ): RGB {
-  const floor = CONFIG.maps[map.id as MapId].floor;
+  const floor = mapRange(map).floor;
   const base = terrainColor(map, e, forest);
   const slopePct = Math.tan((slopeDeg * Math.PI) / 180) * 100;
   switch (style) {
@@ -113,7 +114,7 @@ export function buildTerrainMesh(
       (clamp(i, 0, nx) / nx) * CONFIG.world.width,
       (clamp(j, 0, ny) / ny) * CONFIG.world.height,
     );
-  const floor = CONFIG.maps[map.id as MapId].floor;
+  const floor = mapRange(map).floor;
   const px = (i: number) => (i / nx - 0.5) * R.sceneX,
     pz = (j: number) => (j / ny - 0.5) * R.sceneZ;
   const hgt = (i: number, j: number) => (elev(i, j) - floor) * R.heightScale;

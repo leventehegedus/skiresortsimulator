@@ -16,7 +16,7 @@ describe('terrain mesh', () => {
   });
   test('heightAt matches the field and is null outside the map', () => {
     const { sceneX, sceneZ, heightScale } = CONFIG.render;
-    const floor = CONFIG.maps.waldtal.floor;
+    const floor = CONFIG.maps.waldtal!.floor;
     const nx = Math.round(210 * CONFIG.render.meshDetail),
       ny = Math.round(145 * CONFIG.render.meshDetail);
     const i = 130,

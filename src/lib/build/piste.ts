@@ -108,3 +108,26 @@ export function makePiste(id: number, name: string, pts: Point[], field: HeightF
     cost: pisteCost(lengthKm),
   };
 }
+
+export type SpanCheck =
+  { ok: true } | { ok: false; kind: 'long'; m: number } | { ok: false; kind: 'ground'; m: number };
+
+/** Cable height (m) above the line joining two tower tops: a parabola sagging sagFrac of the span. */
+export const cableSag = (spanM: number, u: number): number =>
+  spanM * CONFIG.liftSpan.sagFrac * 4 * u * (1 - u);
+
+/** Checks the cable between two towers: not too long, and clear of the terrain between them. */
+export function checkSpan(a: Point, b: Point, field: HeightField): SpanCheck {
+  const { maxM, towerM, clearanceM } = CONFIG.liftSpan;
+  const m = Math.hypot(b.x - a.x, b.y - a.y) * CONFIG.world.metresPerUnit;
+  if (m > maxM) return { ok: false, kind: 'long', m: Math.round(m) };
+  const za = elevationAt(field, a.x, a.y) + towerM,
+    zb = elevationAt(field, b.x, b.y) + towerM;
+  for (let i = 1; i < 16; i++) {
+    const u = i / 16;
+    const cable = za + (zb - za) * u - cableSag(m, u);
+    if (cable - clearanceM < elevationAt(field, a.x + (b.x - a.x) * u, a.y + (b.y - a.y) * u))
+      return { ok: false, kind: 'ground', m: Math.round(m * u) };
+  }
+  return { ok: true };
+}

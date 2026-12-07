@@ -23,7 +23,8 @@ export type ServiceKey =
 export type ParkKey = 'progression' | 'freestyle' | 'competition';
 export type PlantKey = 'hydro' | 'solar' | 'wind' | 'biomass';
 export type EventKey = 'race' | 'family' | 'night' | 'festival' | 'freestyle';
-export type MapId = 'hochgrat' | 'silver' | 'waldtal' | 'glacier' | 'drei';
+/** A preset id, or `custom-<seed>-<rugged>-<forest>` for a generated mountain. */
+export type MapId = string;
 
 const lift = (
   capacity: number,
@@ -66,7 +67,8 @@ export const CONFIG = {
     waldtal: { floor: 820, ceiling: 2360 },
     glacier: { floor: 1780, ceiling: 3480 },
     drei: { floor: 1120, ceiling: 2840 },
-  } as Record<MapId, { floor: number; ceiling: number }>,
+  } as Record<string, { floor: number; ceiling: number } | undefined>,
+  customMap: { floor: 1100, ceiling: 3000 },
   piste: {
     maxStep: 16,
     gradeWeight: 0.88,
@@ -85,6 +87,8 @@ export const CONFIG = {
     maxPoints: 18,
   },
   utilityLine: { maxPoints: 32, minCost: 9000, perKmWater: 52000, perKmPower: 67000 },
+  /** Lift towers: the longest span (m) between two towers, tower height, and cable sag as a fraction of the span. */
+  liftSpan: { maxM: 450, towerM: 12, sagFrac: 0.03, clearanceM: 4 },
   lifts: {
     chair: lift(1800, 360000, 230000, 390, null),
     drag: lift(1100, 180000, 95000, 190, null),
@@ -313,6 +317,16 @@ export const CONFIG = {
   // Phones are not supported. Tablets (short side >= 600 css px) are. 560 leaves room for narrow desktop windows.
   minShortSide: 560,
   layers: { liftHalo: 90 },
+  /** Snow quality layer: elevation factor on the mountain's snow, cannon boost, and the colour break points (cm). */
+  snowQuality: {
+    lowFactor: 0.6,
+    highFactor: 1.4,
+    cannonCm: 40,
+    maxCm: 220,
+    thinCm: 30,
+    goodCm: 80,
+    deepCm: 150,
+  },
   toastMs: 2600,
   history: 90,
   feed: { keep: 72, show: 16, seedPerTopic: 3, perDay: 4 },

@@ -305,6 +305,7 @@ const LAYERS: Layer[] = [
   'difficulty',
   'lifts',
   'snowmaking',
+  'snowQuality',
   'services',
   'environment',
   'crowding',
@@ -348,6 +349,9 @@ function LayersPane() {
         )}
         {layer === 'snowmaking' && (
           <p className="mt-2">Coverage {snowCoverage(g!)}% of piste length</p>
+        )}
+        {layer === 'snowQuality' && (
+          <p className="mt-2">Mountain snow {Math.round(g!.snowCm)} cm (valley to summit varies)</p>
         )}
         {layer === 'crowding' && (
           <p className="mt-2">Yesterday {Math.round(g!.prevCrowding)}% crowded</p>

@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { MAPS } from '@/content/maps';
+import { getMap } from '@/content/mapLookup';
+import { customId, parseCustomId } from '@/lib/terrain/generate';
 import { COPY } from '@/content/copy';
 import type { MapId } from '@/lib/config';
 import { useGame } from '@/store/game';
@@ -9,7 +11,7 @@ import { drawPreview, mapIds } from './preview';
 function Preview({ id }: { id: MapId }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
-    if (ref.current) drawPreview(ref.current, MAPS[id]!);
+    if (ref.current) drawPreview(ref.current, getMap(id)!);
   }, [id]);
   return (
     <canvas ref={ref} width={320} height={180} className="block h-full w-full" aria-hidden="true" />
@@ -19,6 +21,25 @@ function Preview({ id }: { id: MapId }) {
 export function MapSelect() {
   const { pickedMap, pick, start, goHome } = useGame();
   const [name, setName] = useState('');
+  const [custom, setCustom] = useState({ seed: 1, rugged: 60, forest: 40 });
+  const customOn = parseCustomId(pickedMap) !== null;
+  const change = (c: typeof custom) => {
+    setCustom(c);
+    pick(customId(c));
+  };
+  const slider = (key: 'rugged' | 'forest', label: string) => (
+    <label className="mt-3 block text-sm">
+      {label}: {custom[key]}%
+      <input
+        type="range"
+        min={0}
+        max={100}
+        value={custom[key]}
+        onChange={(e) => change({ ...custom, [key]: Number(e.target.value) })}
+        className="mt-1 w-full accent-[#47b8dc]"
+      />
+    </label>
+  );
   return (
     <main className="h-full overflow-auto bg-bg p-5">
       <div className="mx-auto max-w-6xl">
@@ -29,6 +50,36 @@ export function MapSelect() {
           aria-label={COPY.mapSelect.title}
           className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
         >
+          <div
+            className={`overflow-hidden rounded-2xl border bg-panel text-left shadow-lg ${customOn ? 'border-ice-strong ring-2 ring-ice-strong' : 'border-ink/20'}`}
+          >
+            <button
+              type="button"
+              role="radio"
+              aria-checked={customOn}
+              onClick={() => change(custom)}
+              className="block w-full text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ice"
+            >
+              <div className="aspect-video bg-panel-2">
+                <Preview id={customId(custom)} />
+              </div>
+              <div className="px-4 pt-4">
+                <strong className="block text-base">{COPY.mapSelect.customTitle}</strong>
+                <p className="mt-2 text-sm text-ink/90">{COPY.mapSelect.customText}</p>
+              </div>
+            </button>
+            <div className="px-4 pb-4">
+              {slider('rugged', COPY.mapSelect.rugged)}
+              {slider('forest', COPY.mapSelect.forest)}
+              <button
+                type="button"
+                onClick={() => change({ ...custom, seed: Math.floor(Math.random() * 1e6) })}
+                className="mt-3 rounded-lg border border-ice-strong px-3 py-2 text-sm font-semibold text-ice"
+              >
+                {COPY.mapSelect.random} (#{custom.seed})
+              </button>
+            </div>
+          </div>
           {mapIds(MAPS).map((id) => {
             const m = MAPS[id]!;
             const on = pickedMap === id;
@@ -64,7 +115,7 @@ export function MapSelect() {
             <input
               value={name}
               maxLength={NAME_MAX}
-              placeholder={MAPS[pickedMap]?.name}
+              placeholder={getMap(pickedMap)?.name}
               onChange={(e) => setName(e.target.value)}
               className="rounded-lg border border-ink/30 bg-panel-2 px-3 py-2"
             />

@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { COPY } from '@/content/copy';
-import { MAPS } from '@/content/maps';
+import { getMap } from '@/content/mapLookup';
 import { ConfirmModal } from '@/features/hud/ConfirmModal';
 import { useGame } from '@/store/game';
 import {
@@ -63,7 +63,7 @@ export function Home() {
         {list.length === 0 && <p className="text-muted">{COPY.home.empty}</p>}
         <ul aria-label={COPY.home.subtitle} className="space-y-3">
           {list.map((e) => {
-            const m = MAPS[e.mapId];
+            const m = getMap(e.mapId);
             return (
               <li
                 key={e.id}

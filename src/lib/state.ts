@@ -1,10 +1,10 @@
 import { CONFIG, type MapId } from './config';
-import { MAPS } from '@/content/maps';
+import { getMap } from '@/content/mapLookup';
 import { defaultBus } from './progress/bus';
 import type { GameState } from './types';
 
 export function newGame(mapId: MapId): GameState {
-  const map = MAPS[mapId]!;
+  const map = getMap(mapId)!;
   const { width, height } = CONFIG.world;
   const bx = map.utilityBase.x * width,
     by = map.utilityBase.y * height;

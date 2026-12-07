@@ -1,4 +1,4 @@
-import { MAPS } from '@/content/maps';
+import { getMap } from '@/content/mapLookup';
 import { COPY } from '@/content/copy';
 import { CONFIG } from '@/lib/config';
 import { money } from '@/lib/format';
@@ -17,7 +17,7 @@ const btn =
 export function TopBar() {
   const { game: g, running, speed, toggleRun, setSpeed, setModal, goHome } = useGame();
   if (!g) return null;
-  const map = MAPS[g.mapId]!;
+  const map = getMap(g.mapId)!;
   const pisteKm = g.pistes.reduce((a, p) => a + p.lengthKm, 0);
   return (
     <header className="flex h-14 shrink-0 items-center gap-3 overflow-x-auto text-xs border-b border-ink/20 bg-panel px-4">

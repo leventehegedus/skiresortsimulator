@@ -1,4 +1,4 @@
-import { MAPS } from '@/content/maps';
+import { getMap } from '@/content/mapLookup';
 import { buildCannon, buildLift, buildLine, buildService, type Result } from '../build/actions';
 import { makePiste } from '../build/piste';
 import { buildHeightField } from '../terrain/elevation';
@@ -8,7 +8,7 @@ import type { MapId } from '../config';
 
 /** A small working resort near the valley base: one chair, one piste, cannons, a school. Used by tests and the checkpoint log. */
 export function starterResort(mapId: MapId = 'hochgrat'): GameState {
-  const map = MAPS[mapId]!;
+  const map = getMap(mapId)!;
   const field = buildHeightField(map);
   let s = newGame(mapId);
   const bx = map.utilityBase.x * 7000,
