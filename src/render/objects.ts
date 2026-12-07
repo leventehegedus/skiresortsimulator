@@ -62,13 +62,17 @@ export function buildObjects(
     g.ribbon(pts, 0.18, LIFT_COL);
     // Towers every ~12% of the path, stations at both ends.
     const path = follow(l.points, 0);
-    const every = Math.max(1, Math.floor(path.length / 8));
+    const every = Math.max(1, Math.floor(path.length / Math.round(8 * CONFIG.render.roundDetail)));
     path.forEach((p, i) => {
-      if (i % every === 0 && i !== 0 && i !== path.length - 1)
+      if (i % every === 0 && i !== 0 && i !== path.length - 1) {
         g.cylinder([p[0], p[1], p[2]], 1.2, 0.12, 0.08, TOWER, 6);
+        g.box([p[0], p[1] + 1.15, p[2]], [0.7, 0.08, 0.14], TOWER); // cross-arm
+      }
     });
-    for (const e of [path[0]!, path[path.length - 1]!])
+    for (const e of [path[0]!, path[path.length - 1]!]) {
       g.box([e[0], e[1] + 0.5, e[2]], [1.6, 1, 1.1], STATION);
+      g.box([e[0], e[1] + 1.08, e[2]], [1.9, 0.16, 1.4], TOWER); // roof
+    }
   }
   for (const c of game.cannons) {
     const p = at(c, 0);

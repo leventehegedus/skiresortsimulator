@@ -341,6 +341,10 @@ export const CONFIG = {
     sceneX: 175,
     sceneZ: 120.3,
     heightScale: 0.0145,
+    /** Terrain render grid vs gameplay field, per axis (1.3 = 30% finer). */
+    meshDetail: 1.3,
+    /** Segments of round 3D parts (towers, cannons, huts), 1.3x the original 6/8. */
+    roundDetail: 1.3,
     camera: {
       yaw: 0.22,
       pitch: 0.5,

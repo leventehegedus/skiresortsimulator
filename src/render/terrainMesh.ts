@@ -1,6 +1,6 @@
 import { CONFIG, type MapId } from '@/lib/config';
 import { clamp } from '@/lib/util';
-import { slopeAt, type HeightField } from '@/lib/terrain/elevation';
+import { elevationAt, slopeAt, type HeightField } from '@/lib/terrain/elevation';
 import type { MapDef } from '@/lib/terrain/types';
 
 type RGB = [number, number, number];
@@ -92,13 +92,20 @@ export function buildTerrainMesh(
   style: TerrainStyle = 'terrain',
 ): TerrainMesh {
   const R = CONFIG.render,
-    { nx, ny } = f,
+    // Render grid is finer than the gameplay field; heights are bilinear samples of it.
+    nx = Math.round(f.nx * R.meshDetail),
+    ny = Math.round(f.ny * R.meshDetail),
     w = nx + 1;
+  const elev = (i: number, j: number) =>
+    elevationAt(
+      f,
+      (clamp(i, 0, nx) / nx) * CONFIG.world.width,
+      (clamp(j, 0, ny) / ny) * CONFIG.world.height,
+    );
   const floor = CONFIG.maps[map.id as MapId].floor;
   const px = (i: number) => (i / nx - 0.5) * R.sceneX,
     pz = (j: number) => (j / ny - 0.5) * R.sceneZ;
-  const hgt = (i: number, j: number) =>
-    (f.values[clamp(j, 0, ny) * w + clamp(i, 0, nx)]! - floor) * R.heightScale;
+  const hgt = (i: number, j: number) => (elev(i, j) - floor) * R.heightScale;
   const vertices = new Float32Array(w * (ny + 1) * 9);
   for (let j = 0; j <= ny; j++)
     for (let i = 0; i <= nx; i++) {
@@ -115,7 +122,7 @@ export function buildTerrainMesh(
       const col = vertexColor(
         map,
         style,
-        f.values[j * w + i]!,
+        elev(i, j),
         forestStrength(map, xw, yw),
         sl.angle,
         sl.aspect,

@@ -32,3 +32,7 @@ Restyled to match the reference site the user named: light theme (white `#fff`, 
 ## Steepness limit
 
 `CONFIG.piste.maxEffective = 55`: a route with any step above this effective gradient (%) is refused and a modal explains why (`notice` in the store); the draft stays so points can be undone. Known gap: with the spec thresholds (blue ≤ 25, red ≤ 40) the steepest step on any current map is about 35 %, so black pistes and the refusal are practically unreachable; only Silberkamm gets red. Changing thresholds would touch the rating fixtures, so it is left for the owner to decide.
+
+## Render detail +30%
+
+`render.meshDetail = 1.3`: the terrain render grid is 1.3x finer per axis (273 x 189 cells, bilinear samples of the unchanged 210 x 145 gameplay field, so rules and picking stay consistent). `render.roundDetail = 1.3` raises segment counts of round parts and tower density by 1.3x; lift towers gained a cross-arm and stations a roof.

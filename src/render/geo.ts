@@ -1,3 +1,4 @@
+import { CONFIG } from '@/lib/config';
 import type { V3 } from './math';
 
 export type RGB = [number, number, number];
@@ -41,7 +42,8 @@ export class Geo {
   }
 
   /** Vertical cylinder (or cone when r1 < r0). */
-  cylinder(base: V3, height: number, r0: number, r1: number, col: RGB, seg = 8) {
+  cylinder(base: V3, height: number, r0: number, r1: number, col: RGB, segments = 8) {
+    const seg = Math.ceil(segments * CONFIG.render.roundDetail);
     for (let i = 0; i < seg; i++) {
       const a0 = (i / seg) * Math.PI * 2,
         a1 = ((i + 1) / seg) * Math.PI * 2;
