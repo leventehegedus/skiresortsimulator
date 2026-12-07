@@ -17,7 +17,10 @@ export function Inspector() {
     renameSelected,
     requestDelete,
     editSelectedLine,
-    editSelectedLift,
+    editSelectedRoute,
+    removePickedPoint,
+    cancelDraft,
+    editingRoute,
     startMove,
     moving,
   } = useGame();
@@ -129,15 +132,34 @@ export function Inspector() {
           {moving && <p className="text-xs text-muted">{COPY.inspector.moving}</p>}
         </div>
       )}
-      {selected.type === 'lift' && (
-        <button
-          type="button"
-          onClick={editSelectedLift}
-          className="mr-2 rounded-lg border border-ink/30 px-3 py-1.5 text-sm font-semibold hover:bg-panel-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ice"
-        >
-          {COPY.inspector.editTowers}
-        </button>
-      )}
+      {(selected.type === 'lift' || selected.type === 'piste') &&
+        (editingRoute?.id === selected.id ? (
+          <div className="space-x-2">
+            <button
+              type="button"
+              disabled={editingRoute.index === null}
+              onClick={removePickedPoint}
+              className="rounded-lg border border-ink/30 px-3 py-1.5 text-sm font-semibold hover:bg-panel-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ice disabled:opacity-40"
+            >
+              {COPY.inspector.removePoint}
+            </button>
+            <button
+              type="button"
+              onClick={cancelDraft}
+              className="rounded-lg border border-ink/30 px-3 py-1.5 text-sm font-semibold hover:bg-panel-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ice"
+            >
+              {COPY.inspector.donePoints}
+            </button>
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={editSelectedRoute}
+            className="mr-2 rounded-lg border border-ink/30 px-3 py-1.5 text-sm font-semibold hover:bg-panel-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ice"
+          >
+            {selected.type === 'lift' ? COPY.inspector.editTowers : COPY.inspector.editPoints}
+          </button>
+        ))}
       {selected.type === 'line' && (
         <button
           type="button"

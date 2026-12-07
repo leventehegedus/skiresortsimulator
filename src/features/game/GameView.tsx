@@ -37,6 +37,7 @@ export function GameView() {
   const game = useGame((s) => s.game)!;
   const tool = useGame((s) => s.tool);
   const draft = useGame((s) => s.draft);
+  const editingRoute = useGame((s) => s.editingRoute);
   const selected = useGame((s) => s.selected);
   const layer = useGame((s) => s.layer);
   const map = getMap(game.mapId)!;
@@ -133,12 +134,21 @@ export function GameView() {
       (tool === 'powerLine' || tool === 'lift') && draft.length === 0
         ? game.sources.filter((x) => x.kind === 'power')
         : [];
-    const geo = buildObjects(game, draft, selected, terrain.mesh.heightAt, layer, arrows, (p) =>
-      snowDepthAt(game, terrain.field, p),
+    const picked =
+      editingRoute && editingRoute.index !== null ? (draft[editingRoute.index] ?? null) : null;
+    const geo = buildObjects(
+      game,
+      draft,
+      selected,
+      terrain.mesh.heightAt,
+      layer,
+      arrows,
+      (p) => snowDepthAt(game, terrain.field, p),
+      picked,
     );
     rendererRef.current?.setObjects(geo.vertices, geo.blinkFrom);
     dirty.current = true;
-  }, [game, draft, selected, terrain, layer, tool]);
+  }, [game, draft, selected, terrain, layer, tool, editingRoute]);
 
   // Forest: rebuilt only when the map or the pistes/lifts it must keep clear of change.
   useEffect(() => {
@@ -241,7 +251,7 @@ export function GameView() {
       setCursor(c);
       if (c) {
         const st = useGame.getState();
-        if ((st.tool === 'select' || st.tool === 'layers') && !st.moving && !st.editingLift)
+        if ((st.tool === 'select' || st.tool === 'layers') && !st.moving && !st.editingRoute)
           st.select(findObjectAt(st.game!, { x: c.x, y: c.y }));
         else st.click({ x: c.x, y: c.y });
       }

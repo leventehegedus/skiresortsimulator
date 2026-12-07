@@ -87,6 +87,19 @@ export class Geo {
     }
   }
 
+  /** Thin vertical wall from a to b (both bottom edge points), `h` tall, visible from both sides. */
+  wall(a: V3, b: V3, h: number, col: RGB) {
+    const dx = b[0] - a[0],
+      dz = b[2] - a[2],
+      l = Math.hypot(dx, dz) || 1;
+    const n: V3 = [-dz / l, 0, dx / l],
+      m: V3 = [dz / l, 0, -dx / l];
+    const a2: V3 = [a[0], a[1] + h, a[2]],
+      b2: V3 = [b[0], b[1] + h, b[2]];
+    this.quad(a, b, b2, a2, n, col);
+    this.quad(b, a, a2, b2, m, col);
+  }
+
   /** Flat ribbon following 3D points, `width` wide, facing up. */
   ribbon(pts: V3[], width: number, col: RGB) {
     for (let i = 1; i < pts.length; i++) {

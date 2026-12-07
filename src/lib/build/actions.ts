@@ -18,7 +18,7 @@ import {
 import type { GameState, Point, UtilityKind } from '../types';
 import { cannonRadius, isUnlocked, liftCost, price } from './costs';
 import { inWorld, validateRoute } from './placement';
-import { distToPath } from '../geometry';
+import { distToPath, distToSegment } from '../geometry';
 import {
   checkSpan,
   liftEnds,
@@ -258,7 +258,107 @@ export function towerAt(pts: Point[], p: Point, reach: number): number {
   return best;
 }
 
-/** Moves one tower of a lift. The new spans must hold, both stations stay powered, and the price follows the new length. */
+export const POINT_LOCKED =
+  'This point is where the piste connects to a lift or another piste, so it cannot be moved or removed. Edit the points next to it instead.';
+/** True when a piste point is a connection: its start or end, where another piste starts or ends, or where another piste runs through it. */
+export function pisteLocked(s: GameState, id: number, index: number): boolean {
+  const p = s.pistes.find((x) => x.id === id);
+  if (!p) return false;
+  if (index === 0 || index === p.points.length - 1) return true;
+  const q = p.points[index]!;
+  if (s.pistes.some((o) => o.id !== id && distToPath(q, o.points) <= CONFIG.routeEdit.sharedReach))
+    return true;
+  return s.pistes.some(
+    (o) =>
+      o.id !== id &&
+      [o.points[0]!, o.points[o.points.length - 1]!].some(
+        (e) => Math.hypot(e.x - q.x, e.y - q.y) <= CONFIG.piste.connectReach,
+      ),
+  );
+}
+
+/** The existing piste point within reach of p (nearest), or null. */
+export function pistePointAt(
+  s: GameState,
+  p: Point,
+  reach: number,
+): { id: number; index: number } | null {
+  let best: { id: number; index: number } | null = null,
+    bd = reach;
+  for (const o of s.pistes)
+    o.points.forEach((q, index) => {
+      const d = Math.hypot(q.x - p.x, q.y - p.y);
+      if (d <= bd) {
+        bd = d;
+        best = { id: o.id, index };
+      }
+    });
+  return best;
+}
+
+/** Inserts p into the route, between the two points of the nearest leg. */
+export function insertPoint(pts: Point[], p: Point): Point[] {
+  let best = 1,
+    bd = Infinity;
+  for (let i = 1; i < pts.length; i++) {
+    const d = distToSegment(p, pts[i - 1]!, pts[i]!);
+    if (d < bd) {
+      bd = d;
+      best = i;
+    }
+  }
+  return [...pts.slice(0, best), p, ...pts.slice(best)];
+}
+
+/**
+ * Replaces the points of a lift or piste (move, add or remove one). The whole new route must
+ * pass the same rules as a new build, and the price follows the new length (no refund).
+ */
+export function setRoutePoints(
+  s: GameState,
+  type: 'lift' | 'piste',
+  id: number,
+  pts: Point[],
+  field: HeightField,
+): Result {
+  if (!pts.every(inWorld)) return fail('Outside the map.');
+  if (type === 'lift') {
+    const old = s.lifts.find((l) => l.id === id);
+    if (!old) return fail('That lift no longer exists.');
+    const v = validateRoute(pts, CONFIG.liftSpan.maxPoints);
+    if (!v.ok) return fail(v.reason);
+    for (let i = 1; i < pts.length; i++) {
+      const bad = spanProblem(pts[i - 1]!, pts[i]!, field);
+      if (bad) return fail(bad);
+    }
+    if (liftUnpoweredEnds(s, pts).length) return fail(NO_POWER_END);
+    const km = routeLengthKm(pts),
+      cost = price(liftCost(old.kind, km));
+    const paid = pay(s, Math.max(0, cost - old.cost));
+    if (!paid) return fail(NOPAY);
+    const lift = { ...old, points: pts, lengthKm: km, cost };
+    return { ok: true, state: { ...paid, lifts: s.lifts.map((l) => (l.id === id ? lift : l)) } };
+  }
+  const old = s.pistes.find((x) => x.id === id);
+  if (!old) return fail('That piste no longer exists.');
+  const v = validateRoute(pts);
+  if (!v.ok) return fail(v.reason);
+  for (let i = 1; i < pts.length; i++) {
+    const bad = pisteLegProblem(pts[i - 1]!, pts[i]!, field);
+    if (bad) return fail(bad);
+  }
+  // Judge the ends against everything except the piste itself.
+  const rest = { ...s, pistes: s.pistes.filter((x) => x.id !== id) };
+  if (!startsAtLift(rest, field, pts[0]!)) return fail(PISTE_START);
+  if (!endsAtLiftOrPiste(rest, field, pts[pts.length - 1]!)) return fail(PISTE_END);
+  const made = makePiste(id, old.name, pts, field);
+  const piste = { ...made, cost: price(made.cost) };
+  const paid = pay(s, Math.max(0, piste.cost - old.cost));
+  if (!paid) return fail(NOPAY);
+  return { ok: true, state: { ...paid, pistes: s.pistes.map((x) => (x.id === id ? piste : x)) } };
+}
+
+/** Moves one tower of a lift. */
 export function moveTower(
   s: GameState,
   id: number,
@@ -268,20 +368,13 @@ export function moveTower(
 ): Result {
   const old = s.lifts.find((l) => l.id === id);
   if (!old || index < 0 || index >= old.points.length) return fail('That lift no longer exists.');
-  if (!inWorld(at)) return fail('Outside the map.');
-  const pts = old.points.map((q, i) => (i === index ? at : q));
-  for (const i of [index, index + 1]) {
-    if (i < 1 || i >= pts.length) continue;
-    const bad = spanProblem(pts[i - 1]!, pts[i]!, field);
-    if (bad) return fail(bad);
-  }
-  if (liftUnpoweredEnds(s, pts).length) return fail(NO_POWER_END);
-  const km = routeLengthKm(pts),
-    cost = price(liftCost(old.kind, km));
-  const paid = pay(s, Math.max(0, cost - old.cost));
-  if (!paid) return fail(NOPAY);
-  const lift = { ...old, points: pts, lengthKm: km, cost };
-  return { ok: true, state: { ...paid, lifts: s.lifts.map((l) => (l.id === id ? lift : l)) } };
+  return setRoutePoints(
+    s,
+    'lift',
+    id,
+    old.points.map((q, i) => (i === index ? at : q)),
+    field,
+  );
 }
 
 /** Moves a cannon, service or park for free. A cannon must still be placed next to water. */

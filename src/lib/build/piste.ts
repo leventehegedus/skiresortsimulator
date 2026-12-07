@@ -1,6 +1,7 @@
 import { CONFIG } from '../config';
 import type { HeightField } from '../terrain/elevation';
 import { elevationAt, rawElevationAt, slopeAt } from '../terrain/elevation';
+import { closestOnPath, distToSegment } from '../geometry';
 import type { Difficulty, Piste, PisteSegment, Point } from '../types';
 
 /** Weighted effective gradient: grade on raw elevation, surface on the smoothed field. */
@@ -130,4 +131,39 @@ export function checkSpan(a: Point, b: Point, field: HeightField): SpanCheck {
       return { ok: false, kind: 'ground', m: Math.round(m * u) };
   }
   return { ok: true };
+}
+
+export interface PisteJunction {
+  /** Where the branch meets the other piste (on the other piste's line). */
+  at: Point;
+  /** Unit direction of the other piste at that spot. */
+  dir: Point;
+  rating: Difficulty;
+}
+
+/** Forks: where a piste starts or ends on another piste. One entry per meeting, rated like the branch. */
+export function pisteJunctions(pistes: Piste[]): PisteJunction[] {
+  const out: PisteJunction[] = [];
+  for (const p of pistes)
+    for (const e of [p.points[0]!, p.points[p.points.length - 1]!])
+      for (const o of pistes) {
+        if (o.id === p.id) continue;
+        const at = closestOnPath(e, o.points);
+        if (Math.hypot(at.x - e.x, at.y - e.y) > CONFIG.piste.connectReach) continue;
+        let dir: Point = { x: 1, y: 0 },
+          bd = Infinity;
+        for (let i = 1; i < o.points.length; i++) {
+          const a = o.points[i - 1]!,
+            b = o.points[i]!,
+            d = distToSegment(at, a, b);
+          if (d < bd) {
+            bd = d;
+            const l = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+            dir = { x: (b.x - a.x) / l, y: (b.y - a.y) / l };
+          }
+        }
+        out.push({ at, dir, rating: p.rating });
+        break;
+      }
+  return out;
 }

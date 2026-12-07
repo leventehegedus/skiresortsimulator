@@ -1,7 +1,8 @@
 import { DIFFICULTY_COLORS, SERVICE_COLORS } from '@/content/labels';
-import { routeSteps } from '@/lib/build/piste';
+import { pisteJunctions, routeSteps } from '@/lib/build/piste';
 import type { Ref } from '@/lib/build/select';
 import { CONFIG } from '@/lib/config';
+import { distToPath } from '@/lib/geometry';
 import { junctions } from '@/lib/utilities/network';
 import type { GameState, Point } from '@/lib/types';
 import { Geo, rgb, type RGB } from './geo';
@@ -24,7 +25,20 @@ const snowColor = (cm: number): RGB => {
     cm < q.thinCm ? '#e0604f' : cm < q.goodCm ? '#e0b040' : cm < q.deepCm ? '#4caf6e' : '#4aa3e8',
   );
 };
-const ARROW = rgb('#ffd400');
+/** How far (map units) a fork sign stands beside the piste line. */
+const SIGN_SIDE = 30;
+const NET = rgb('#e8742a'),
+  POST = rgb('#3b3f45');
+/** Piste edge protection, in scene units (the piste ribbon is 0.9 wide). */
+const FENCE = {
+  netGap: 0.12,
+  netH: 0.3,
+  postH: 0.4,
+  postR: 0.025,
+  postEvery: 3,
+};
+const ARROW = rgb('#ffd400'),
+  PICKED = rgb('#ff2d2d');
 const K = CONFIG.render.objectScale;
 const STATION_H = 1.25 * K,
   TOWER_H = 1.5 * K,
@@ -44,6 +58,8 @@ export function buildObjects(
   arrows: Point[] = [],
   /** Snow depth (cm) at a map point, for the snow quality layer. */
   snowAt: (p: Point) => number = () => 0,
+  /** The route point picked up while editing a lift or piste. */
+  picked: Point | null = null,
 ): Geo {
   const g = new Geo();
   const at = (p: Point, off = 0.18): V3 => {
@@ -56,6 +72,33 @@ export function buildObjects(
   const toScene = (r: number) => (r / CONFIG.world.width) * CONFIG.render.sceneX;
   const isSel = (type: Ref['type'], id: number) => selected?.type === type && selected.id === id;
 
+  /** Safety nets on posts along both piste edges, left out where another piste crosses or joins. */
+  const drawFences = (pts: V3[], halfWidth: number, mapPts: Point[], others: Point[][]) => {
+    if (pts.length < 2) return;
+    const offset = (i: number, d: number): V3 => {
+      const a = pts[Math.max(0, i - 1)]!,
+        b = pts[Math.min(pts.length - 1, i + 1)]!;
+      const dx = b[0] - a[0],
+        dz = b[2] - a[2],
+        l = Math.hypot(dx, dz) || 1;
+      const p = pts[i]!;
+      return [p[0] + (-dz / l) * d, p[1], p[2] + (dx / l) * d];
+    };
+    const net = halfWidth + FENCE.netGap;
+    // Free where another piste's line is within ~2 piste widths of this one.
+    const clear = ((2 * halfWidth + FENCE.netGap) * CONFIG.world.width) / CONFIG.render.sceneX;
+    const open = mapPts.map((q) => !others.some((o) => distToPath(q, o) <= clear));
+    for (const sign of [1, -1]) {
+      const netLine = pts.map((_, i) => offset(i, net * sign));
+      for (let i = 1; i < pts.length; i++) {
+        if (open[i - 1] && open[i]) g.wall(netLine[i - 1]!, netLine[i]!, FENCE.netH, NET);
+      }
+      for (let i = 0; i < pts.length; i += FENCE.postEvery) {
+        if (open[i]) g.cylinder(netLine[i]!, FENCE.postH, FENCE.postR, FENCE.postR, POST, 5);
+      }
+    }
+  };
+
   const drawPiste = (p: (typeof game.pistes)[number]) => {
     const steps = routeSteps(p.points);
     // Crowding layer: the whole network is tinted by yesterday's crowding; difficulty layer draws pistes wider.
@@ -63,6 +106,13 @@ export function buildObjects(
       game.prevCrowding < 40 ? '#5fbf8a' : game.prevCrowding < 70 ? '#e0b040' : '#e0604f',
     );
     const width = layer === 'difficulty' || layer === 'snowQuality' ? 1.5 : 0.9;
+    const mapPts = steps.flatMap((s, i) => (i === 0 ? [s.a, s.b] : [s.b]));
+    drawFences(
+      follow(p.points, 0.05),
+      width / 2,
+      mapPts,
+      game.pistes.filter((o) => o.id !== p.id).map((o) => o.points),
+    );
     steps.forEach((s, i) =>
       g.ribbon(
         [at(s.a, 0.14), at(s.b, 0.14)],
@@ -205,6 +255,14 @@ export function buildObjects(
       s.kind === 'water' ? rgb('#16a085') : s.builtIn ? rgb('#d6249f') : rgb('#d0a34d'),
     );
   }
+  // Trail signs at forks: a post with a board in the difficulty colour of the branching piste.
+  for (const j of pisteJunctions(game.pistes)) {
+    const side = { x: -j.dir.y * SIGN_SIDE, y: j.dir.x * SIGN_SIDE };
+    const p = at({ x: j.at.x + side.x, y: j.at.y + side.y }, 0);
+    g.cylinder(p, 0.9, 0.03, 0.03, POST, 5);
+    g.box([p[0], p[1] + 0.8, p[2]], [0.34, 0.2, 0.04], rgb(DIFFICULTY_COLORS[j.rating]));
+    g.box([p[0], p[1] + 0.58, p[2]], [0.34, 0.14, 0.04], rgb('#f3f5f6'));
+  }
   // Layer overlays: coverage rings that show what each object reaches.
   if (layer === 'lifts')
     for (const l of game.lifts)
@@ -219,6 +277,11 @@ export function buildObjects(
   if (draft.length) {
     if (draft.length > 1) g.ribbon(follow(draft, 0.3), 0.7, DRAFT);
     draft.forEach((p) => g.cylinder(at(p, 0), 1.1, 0.28, 0.28, DRAFT, 8));
+  }
+  if (picked) {
+    // The picked point stands out: a tall red post on a red ring.
+    g.cylinder(at(picked, 0), 3.2, 0.5, 0.5, PICKED, 8);
+    ring(g, picked, 2.4, PICKED, heightAt);
   }
   // The selected piste or lift keeps its own colours and blinks (the renderer toggles this part).
   g.markBlink();

@@ -23,6 +23,10 @@ export function Shell() {
   const game = useGame((s) => s.game);
   const notice = useGame((s) => s.notice);
   const closeNotice = useGame((s) => s.closeNotice);
+  const pointChoice = useGame((s) => s.pointChoice);
+  const closePointChoice = useGame((s) => s.closePointChoice);
+  const branchFromChoice = useGame((s) => s.branchFromChoice);
+  const moveFromChoice = useGame((s) => s.moveFromChoice);
   const cancelDelete = useGame((s) => s.cancelDelete);
   const confirmDelete = useGame((s) => s.confirmDelete);
   const delName = pending
@@ -108,6 +112,38 @@ export function Shell() {
                 className="rounded-xl bg-ice-strong px-6 py-2.5 text-sm font-semibold text-bg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ice"
               >
                 {COPY.notice.ok}
+              </button>
+            </div>
+          </Modal>
+        )}
+        {pointChoice && (
+          <Modal title={COPY.pointChoice.title} onClose={closePointChoice}>
+            <p className="mb-3 text-sm">{COPY.pointChoice.body}</p>
+            {pointChoice.locked && (
+              <p className="mb-3 text-sm text-muted">{COPY.pointChoice.locked}</p>
+            )}
+            <div className="flex flex-wrap justify-end gap-2">
+              <button
+                type="button"
+                onClick={closePointChoice}
+                className="rounded-lg bg-panel-3 px-4 py-2 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-ice"
+              >
+                {COPY.confirm.no}
+              </button>
+              <button
+                type="button"
+                disabled={pointChoice.locked}
+                onClick={moveFromChoice}
+                className="rounded-lg bg-panel-3 px-4 py-2 text-sm font-semibold disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ice"
+              >
+                {COPY.pointChoice.move}
+              </button>
+              <button
+                type="button"
+                onClick={branchFromChoice}
+                className="rounded-lg bg-ice-strong px-4 py-2 text-sm font-semibold text-bg focus-visible:outline focus-visible:outline-2 focus-visible:outline-ice"
+              >
+                {COPY.pointChoice.branch}
               </button>
             </div>
           </Modal>

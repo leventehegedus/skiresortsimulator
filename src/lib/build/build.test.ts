@@ -4,6 +4,7 @@ import type { LiftKey } from '../config';
 import { liftCost, cannonRadius } from './costs';
 import {
   checkSpan,
+  pisteJunctions,
   classify,
   effectiveGradient,
   pisteCost,
@@ -19,7 +20,11 @@ import {
   buildLine,
   buildPiste,
   editLine,
+  insertPoint,
+  pisteLocked,
+  pistePointAt,
   moveObject,
+  setRoutePoints,
   pisteLegProblem,
   moveTower,
   towerAt,
@@ -239,5 +244,81 @@ describe('piste leg check', () => {
     );
     expect(pisteLegProblem({ x: 1100, y: 1000 }, { x: 1000, y: 1000 }, f)).toMatch(/Too steep/);
     expect(pisteLegProblem({ x: 1000, y: 1000 }, { x: 1000, y: 1100 }, f)).toBeNull();
+  });
+});
+
+describe('editing route points', () => {
+  const s0 = starterResort();
+  const field = buildHeightField(MAPS.hochgrat!);
+  const a = s0.lifts[0]!.points[0]!;
+  const built = buildLift(s0, 'chair', [a, { x: a.x, y: a.y - 300 }]);
+  if (!built.ok) throw new Error(built.reason);
+  const s = built.state;
+  const l = s.lifts.at(-1)!;
+  test('insertPoint puts the new point on the nearest leg; removing it restores the lift', () => {
+    const pts = insertPoint(l.points, { x: a.x + 10, y: a.y - 150 });
+    expect(pts).toHaveLength(3);
+    const added = setRoutePoints(s, 'lift', l.id, pts, field);
+    expect(added.ok).toBe(true);
+    const back = setRoutePoints(s, 'lift', l.id, l.points, field);
+    expect(back.ok).toBe(true);
+  });
+  test('removing down to one point is refused', () => {
+    expect(setRoutePoints(s, 'lift', l.id, [a], field).ok).toBe(false);
+  });
+  test('a piste keeps its ends rule when its points change', () => {
+    const p = s0.pistes[0]!;
+    const bad = setRoutePoints(s0, 'piste', p.id, [{ x: 100, y: 100 }, p.points.at(-1)!], field);
+    expect(bad.ok).toBe(false);
+    expect(setRoutePoints(s0, 'piste', p.id, p.points, field).ok).toBe(true);
+  });
+});
+
+describe('locked piste points', () => {
+  test('start and end are locked; a free middle point is not', () => {
+    const s0 = starterResort();
+    const p = s0.pistes[0]!;
+    expect(pisteLocked(s0, p.id, 0)).toBe(true);
+    expect(pisteLocked(s0, p.id, p.points.length - 1)).toBe(true);
+    expect(pisteLocked(s0, p.id, 1)).toBe(false);
+  });
+});
+
+describe('piste junctions', () => {
+  test('a piste that starts on another one makes a fork rated like the branch', () => {
+    const s0 = starterResort();
+    const p = s0.pistes[0]!;
+    const mid = p.points[1]!;
+    const branch = {
+      ...p,
+      id: 999,
+      points: [mid, { x: mid.x + 100, y: mid.y + 50 }],
+      rating: 'black' as const,
+    };
+    const js = pisteJunctions([p, branch]);
+    expect(js).toHaveLength(1);
+    expect(js[0]!.rating).toBe('black');
+    expect(pisteJunctions([p])).toHaveLength(0);
+  });
+});
+
+describe('shared piste points', () => {
+  test('a point another piste runs through is locked; pistePointAt finds the nearest point', () => {
+    const s0 = starterResort();
+    const p = s0.pistes[0]!;
+    const mid = p.points[1]!;
+    const other = {
+      ...p,
+      id: 998,
+      points: [
+        { x: mid.x - 100, y: mid.y },
+        { x: mid.x + 100, y: mid.y },
+      ],
+    };
+    const s = { ...s0, pistes: [p, other] };
+    expect(pisteLocked(s, p.id, 1)).toBe(true);
+    expect(pisteLocked(s0, p.id, 1)).toBe(false);
+    expect(pistePointAt(s0, { x: mid.x + 5, y: mid.y }, 60)).toEqual({ id: p.id, index: 1 });
+    expect(pistePointAt(s0, { x: mid.x + 500, y: mid.y }, 60)).toBeNull();
   });
 });

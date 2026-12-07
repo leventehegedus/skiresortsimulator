@@ -9,7 +9,11 @@ import {
   buildService,
   buildSource,
   editLine,
-  moveTower,
+  insertPoint,
+  pistePointAt,
+  pisteLocked,
+  POINT_LOCKED,
+  setRoutePoints,
   towerAt,
   moveObject,
   NO_POWER,
@@ -40,6 +44,7 @@ import { stepDay } from '@/lib/sim/day';
 import { newGame } from '@/lib/state';
 import type { Budgets, GameState, Point } from '@/lib/types';
 import { canStartLift, findSource } from '@/lib/utilities/network';
+import { distToPath } from '@/lib/geometry';
 import { MILESTONES } from '@/content/development';
 import { loadResort, newResortId, renameResort, saveResort } from './persist';
 import { getTerrain } from './terrain';
@@ -85,7 +90,9 @@ interface Store {
   /** Id of the line whose route is being edited. */
   editing: number | null;
   /** Lift whose towers are being moved, and the tower picked up (null until one is clicked). */
-  editingLift: { id: number; index: number | null } | null;
+  /** A click on an existing piste point while building a piste: choose to branch from it or move it. */
+  pointChoice: { id: number; index: number; at: Point; locked: boolean } | null;
+  editingRoute: { type: 'lift' | 'piste'; id: number; index: number | null } | null;
   /** Object waiting for the next map click to be moved there. */
   moving: Ref | null;
   notice: { title: string; text: string } | null;
@@ -121,7 +128,11 @@ interface Store {
   cancelDraft: () => void;
   editSelectedLine: () => void;
   startMove: () => void;
-  editSelectedLift: () => void;
+  editSelectedRoute: () => void;
+  removePickedPoint: () => void;
+  branchFromChoice: () => void;
+  moveFromChoice: () => void;
+  closePointChoice: () => void;
   finishDraft: () => void;
   select: (r: Ref | null) => void;
   confirmDelete: () => void;
@@ -150,7 +161,8 @@ const fresh = {
   modal: null as Modal,
   layer: 'terrain' as Layer,
   editing: null as number | null,
-  editingLift: null as { id: number; index: number | null } | null,
+  pointChoice: null as { id: number; index: number; at: Point; locked: boolean } | null,
+  editingRoute: null as { type: 'lift' | 'piste'; id: number; index: number | null } | null,
   moving: null as Ref | null,
 };
 const milestoneName = (id: string) => MILESTONES.find((m) => m.id === id)?.name ?? id;
@@ -238,7 +250,7 @@ export const useGame = create<Store>((set, get) => {
         tool,
         draft: [],
         editing: null,
-        editingLift: null,
+        editingRoute: null,
         moving: null,
         selected: tool === 'select' ? get().selected : null,
       }),
@@ -246,19 +258,59 @@ export const useGame = create<Store>((set, get) => {
     say: (text) => set({ toast: { id: ++toastSeq, text } }),
     select: (selected) => set({ selected }),
     undoPoint: () => set({ draft: get().draft.slice(0, -1) }),
-    cancelDraft: () => set({ draft: [], editing: null, editingLift: null }),
+    cancelDraft: () => set({ draft: [], editing: null, editingRoute: null }),
     // Loads the selected pipe or line into the route tool; undo trims it, clicks extend it.
     startMove: () => {
       const sel = get().selected;
       if (sel && (sel.type === 'cannon' || sel.type === 'service' || sel.type === 'park'))
         set({ moving: sel, tool: 'select' });
     },
-    editSelectedLift: () => {
+    editSelectedRoute: () => {
       const { game, selected } = get();
-      const lift = selected?.type === 'lift' ? game?.lifts.find((l) => l.id === selected.id) : null;
-      if (!lift) return;
-      set({ tool: 'select', draft: lift.points, editingLift: { id: lift.id, index: null } });
+      if (!game || (selected?.type !== 'lift' && selected?.type !== 'piste')) return;
+      const r =
+        selected.type === 'lift'
+          ? game.lifts.find((l) => l.id === selected.id)
+          : game.pistes.find((x) => x.id === selected.id);
+      if (!r) return;
+      set({
+        tool: 'select',
+        draft: r.points,
+        editingRoute: { type: selected.type, id: r.id, index: null },
+      });
       get().say(COPY.toast.pickTower);
+    },
+    closePointChoice: () => set({ pointChoice: null }),
+    branchFromChoice: () => {
+      const c = get().pointChoice;
+      if (c) set({ pointChoice: null, draft: [c.at] });
+    },
+    moveFromChoice: () => {
+      const { game, pointChoice: c } = get();
+      const piste = game?.pistes.find((x) => x.id === c?.id);
+      if (!c || !piste || c.locked) return;
+      set({
+        pointChoice: null,
+        tool: 'select',
+        selected: { type: 'piste', id: piste.id },
+        draft: piste.points,
+        editingRoute: { type: 'piste', id: piste.id, index: c.index },
+      });
+      get().say(COPY.toast.placeTower);
+    },
+    removePickedPoint: () => {
+      const { game, editingRoute: e } = get();
+      if (!game || !e || e.index === null) return;
+      const old = (e.type === 'lift' ? game.lifts : game.pistes).find((x) => x.id === e.id);
+      if (!old) return get().cancelDraft();
+      const pts = old.points.filter((_, i) => i !== e.index);
+      const r = setRoutePoints(game, e.type, e.id, pts, getTerrain(game.mapId).field);
+      if (!r.ok) get().warn(COPY.notice.towerTitle, r.reason);
+      else {
+        set({ game: r.state, draft: pts, editingRoute: { ...e, index: null } });
+        persist(r.state);
+        get().say(COPY.toast.pointRemoved);
+      }
     },
     editSelectedLine: () => {
       const { game, selected } = get();
@@ -275,25 +327,35 @@ export const useGame = create<Store>((set, get) => {
     setLayer: (layer) => set({ layer }),
 
     click: (p) => {
-      const { tool, game, moving, editingLift } = get();
+      const { tool, game, moving, editingRoute } = get();
       if (!game) return;
-      if (editingLift) {
-        const lift = game.lifts.find((l) => l.id === editingLift.id);
-        if (!lift) return get().cancelDraft();
-        if (editingLift.index === null) {
-          const i = towerAt(lift.points, p, CONFIG.liftSpan.pickReach);
-          if (i < 0) get().say(COPY.toast.pickTower);
-          else {
-            set({ editingLift: { id: lift.id, index: i } });
+      if (editingRoute) {
+        const e = editingRoute;
+        const old = (e.type === 'lift' ? game.lifts : game.pistes).find((x) => x.id === e.id);
+        if (!old) return get().cancelDraft();
+        const R = CONFIG.routeEdit;
+        let pts: Point[];
+        if (e.index === null) {
+          const i = towerAt(old.points, p, R.pickReach);
+          if (i >= 0) {
+            if (e.type === 'piste' && pisteLocked(game, e.id, i)) {
+              get().warn(COPY.notice.towerTitle, POINT_LOCKED);
+              return;
+            }
+            set({ editingRoute: { ...e, index: i } });
             get().say(COPY.toast.placeTower);
+            return;
           }
-          return;
-        }
-        const r = moveTower(game, lift.id, editingLift.index, p, getTerrain(game.mapId).field);
+          if (distToPath(p, old.points) > R.insertReach) {
+            get().say(COPY.toast.pickTower);
+            return;
+          }
+          pts = insertPoint(old.points, p);
+        } else pts = old.points.map((q, i) => (i === e.index ? p : q));
+        const r = setRoutePoints(game, e.type, e.id, pts, getTerrain(game.mapId).field);
         if (!r.ok) get().warn(COPY.notice.towerTitle, r.reason);
         else {
-          const moved = r.state.lifts.find((l) => l.id === lift.id)!;
-          set({ game: r.state, draft: moved.points, editingLift: { id: lift.id, index: null } });
+          set({ game: r.state, draft: pts, editingRoute: { ...e, index: null } });
           persist(r.state);
           get().say(COPY.toast.pickTower);
         }
@@ -311,6 +373,14 @@ export const useGame = create<Store>((set, get) => {
           get().say(COPY.toast.moved);
         }
         return;
+      }
+      if (tool === 'piste' && get().draft.length === 0) {
+        const hit = pistePointAt(game, p, CONFIG.routeEdit.pickReach);
+        if (hit) {
+          const at = game.pistes.find((x) => x.id === hit.id)!.points[hit.index]!;
+          set({ pointChoice: { ...hit, at, locked: pisteLocked(game, hit.id, hit.index) } });
+          return;
+        }
       }
       if (ROUTE_TOOLS.includes(tool)) {
         const isLine = tool === 'waterLine' || tool === 'powerLine';
