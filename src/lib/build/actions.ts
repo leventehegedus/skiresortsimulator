@@ -229,6 +229,46 @@ export function editLine(s: GameState, id: number, pts: Point[]): Result {
   return { ok: true, state: { ...paid, lines: s.lines.map((l) => (l.id === id ? line : l)) } };
 }
 
+/** Index of the lift tower within `reach` map units of p, or -1. */
+export function towerAt(pts: Point[], p: Point, reach: number): number {
+  let best = -1,
+    bd = reach;
+  pts.forEach((q, i) => {
+    const d = Math.hypot(q.x - p.x, q.y - p.y);
+    if (d <= bd) {
+      bd = d;
+      best = i;
+    }
+  });
+  return best;
+}
+
+/** Moves one tower of a lift. The new spans must hold, both stations stay powered, and the price follows the new length. */
+export function moveTower(
+  s: GameState,
+  id: number,
+  index: number,
+  at: Point,
+  field: HeightField,
+): Result {
+  const old = s.lifts.find((l) => l.id === id);
+  if (!old || index < 0 || index >= old.points.length) return fail('That lift no longer exists.');
+  if (!inWorld(at)) return fail('Outside the map.');
+  const pts = old.points.map((q, i) => (i === index ? at : q));
+  for (const i of [index, index + 1]) {
+    if (i < 1 || i >= pts.length) continue;
+    const bad = spanProblem(pts[i - 1]!, pts[i]!, field);
+    if (bad) return fail(bad);
+  }
+  if (liftUnpoweredEnds(s, pts).length) return fail(NO_POWER_END);
+  const km = routeLengthKm(pts),
+    cost = price(liftCost(old.kind, km));
+  const paid = pay(s, Math.max(0, cost - old.cost));
+  if (!paid) return fail(NOPAY);
+  const lift = { ...old, points: pts, lengthKm: km, cost };
+  return { ok: true, state: { ...paid, lifts: s.lifts.map((l) => (l.id === id ? lift : l)) } };
+}
+
 /** Moves a cannon, service or park for free. A cannon must still be placed next to water. */
 export function moveObject(
   s: GameState,

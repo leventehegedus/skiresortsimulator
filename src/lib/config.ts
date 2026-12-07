@@ -48,7 +48,8 @@ export const CONFIG = {
   world: {
     width: 7000,
     height: 4813,
-    metresPerUnit: 10,
+    /** Metres per map unit. 4 makes the map 28 x 19 km, so a 2 km lift span is a sensible share of it and slopes grade red/black as well as blue. */
+    metresPerUnit: 4,
     terrainScale: 4.375,
     authoredW: 1600,
     authoredH: 1100,
@@ -88,7 +89,7 @@ export const CONFIG = {
   },
   utilityLine: { maxPoints: 32, minCost: 9000, perKmWater: 52000, perKmPower: 67000 },
   /** Lift towers: the longest span (m) between two towers, tower height, and cable sag as a fraction of the span. */
-  liftSpan: { maxM: 2000, maxPoints: 50, towerM: 60, sagFrac: 0.03, clearanceM: 4 },
+  liftSpan: { maxM: 2000, maxPoints: 50, pickReach: 60, towerM: 60, sagFrac: 0.03, clearanceM: 4 },
   lifts: {
     chair: lift(1800, 360000, 230000, 390, null),
     drag: lift(1100, 180000, 95000, 190, null),

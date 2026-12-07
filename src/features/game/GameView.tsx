@@ -241,7 +241,7 @@ export function GameView() {
       setCursor(c);
       if (c) {
         const st = useGame.getState();
-        if ((st.tool === 'select' || st.tool === 'layers') && !st.moving)
+        if ((st.tool === 'select' || st.tool === 'layers') && !st.moving && !st.editingLift)
           st.select(findObjectAt(st.game!, { x: c.x, y: c.y }));
         else st.click({ x: c.x, y: c.y });
       }

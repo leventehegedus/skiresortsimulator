@@ -11,8 +11,16 @@ import { money } from '@/lib/format';
 import { useGame } from '@/store/game';
 
 export function Inspector() {
-  const { game, selected, renameSelected, requestDelete, editSelectedLine, startMove, moving } =
-    useGame();
+  const {
+    game,
+    selected,
+    renameSelected,
+    requestDelete,
+    editSelectedLine,
+    editSelectedLift,
+    startMove,
+    moving,
+  } = useGame();
   if (!game || !selected) return <p className="text-sm text-muted">{COPY.inspector.none}</p>;
   const id = selected.id;
   let canDemolish = true,
@@ -120,6 +128,15 @@ export function Inspector() {
           </button>
           {moving && <p className="text-xs text-muted">{COPY.inspector.moving}</p>}
         </div>
+      )}
+      {selected.type === 'lift' && (
+        <button
+          type="button"
+          onClick={editSelectedLift}
+          className="mr-2 rounded-lg border border-ink/30 px-3 py-1.5 text-sm font-semibold hover:bg-panel-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ice"
+        >
+          {COPY.inspector.editTowers}
+        </button>
       )}
       {selected.type === 'line' && (
         <button

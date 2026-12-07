@@ -13,7 +13,16 @@ import {
 import { validateRoute } from './placement';
 import { buildHeightField } from '../terrain/elevation';
 import { MAPS } from '@/content/maps';
-import { buildCannon, buildLift, buildLine, buildPiste, editLine, moveObject } from './actions';
+import {
+  buildCannon,
+  buildLift,
+  buildLine,
+  buildPiste,
+  editLine,
+  moveObject,
+  moveTower,
+  towerAt,
+} from './actions';
 import { offlineReasons } from '../utilities/network';
 import { starterResort } from '../sim/scenario';
 import type { HeightField } from '../terrain/elevation';
@@ -168,7 +177,7 @@ describe('lift spans', () => {
   });
   test('short span over flat ground is fine, too long is refused', () => {
     expect(checkSpan({ x: 100, y: 100 }, { x: 120, y: 100 }, flat(1000)).ok).toBe(true);
-    expect(checkSpan({ x: 100, y: 100 }, { x: 300, y: 100 }, flat(1000)).ok).toBe(false);
+    expect(checkSpan({ x: 100, y: 100 }, { x: 700, y: 100 }, flat(1000)).ok).toBe(false);
   });
   test('a ridge between towers blocks the cable', () => {
     // 100 x 100 grid (70 units per cell) with a 300 m spike at the centre node.
@@ -192,5 +201,27 @@ describe('lift power at both stations', () => {
     const r = buildLift(s, 'chair', [start, { x: 6900, y: 4700 }]);
     expect(r.ok).toBe(false);
     if (!r.ok) expect(r.reason).toMatch(/other station/);
+  });
+});
+
+describe('moving lift towers', () => {
+  const s0 = starterResort();
+  const field = buildHeightField(MAPS.hochgrat!);
+  const a = s0.lifts[0]!.points[0]!;
+  const built = buildLift(s0, 'chair', [a, { x: a.x, y: a.y - 150 }]);
+  if (!built.ok) throw new Error(built.reason);
+  const s = built.state;
+  const l = s.lifts.at(-1)!;
+  test('moves a tower within the rules and re-prices the lift', () => {
+    const r = moveTower(s, l.id, 1, { x: a.x, y: a.y - 170 }, field);
+    expect(r.ok).toBe(true);
+    if (r.ok) expect(r.state.lifts.at(-1)!.points[1]).toEqual({ x: a.x, y: a.y - 170 });
+  });
+  test('refuses a span that is too long or a spot outside power reach', () => {
+    expect(moveTower(s, l.id, 1, { x: a.x, y: a.y - 700 }, field).ok).toBe(false);
+  });
+  test('picks the nearest tower, or none', () => {
+    expect(towerAt(l.points, { x: a.x + 5, y: a.y - 148 }, 60)).toBe(1);
+    expect(towerAt(l.points, { x: a.x, y: a.y - 75 }, 10)).toBe(-1);
   });
 });

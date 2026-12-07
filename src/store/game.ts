@@ -9,6 +9,8 @@ import {
   buildService,
   buildSource,
   editLine,
+  moveTower,
+  towerAt,
   moveObject,
   NO_POWER,
   spanProblem,
@@ -81,6 +83,8 @@ interface Store {
   pendingDelete: Ref | null;
   /** Id of the line whose route is being edited. */
   editing: number | null;
+  /** Lift whose towers are being moved, and the tower picked up (null until one is clicked). */
+  editingLift: { id: number; index: number | null } | null;
   /** Object waiting for the next map click to be moved there. */
   moving: Ref | null;
   notice: { title: string; text: string } | null;
@@ -116,6 +120,7 @@ interface Store {
   cancelDraft: () => void;
   editSelectedLine: () => void;
   startMove: () => void;
+  editSelectedLift: () => void;
   finishDraft: () => void;
   select: (r: Ref | null) => void;
   confirmDelete: () => void;
@@ -144,6 +149,7 @@ const fresh = {
   modal: null as Modal,
   layer: 'terrain' as Layer,
   editing: null as number | null,
+  editingLift: null as { id: number; index: number | null } | null,
   moving: null as Ref | null,
 };
 const milestoneName = (id: string) => MILESTONES.find((m) => m.id === id)?.name ?? id;
@@ -231,6 +237,7 @@ export const useGame = create<Store>((set, get) => {
         tool,
         draft: [],
         editing: null,
+        editingLift: null,
         moving: null,
         selected: tool === 'select' ? get().selected : null,
       }),
@@ -238,12 +245,19 @@ export const useGame = create<Store>((set, get) => {
     say: (text) => set({ toast: { id: ++toastSeq, text } }),
     select: (selected) => set({ selected }),
     undoPoint: () => set({ draft: get().draft.slice(0, -1) }),
-    cancelDraft: () => set({ draft: [], editing: null }),
+    cancelDraft: () => set({ draft: [], editing: null, editingLift: null }),
     // Loads the selected pipe or line into the route tool; undo trims it, clicks extend it.
     startMove: () => {
       const sel = get().selected;
       if (sel && (sel.type === 'cannon' || sel.type === 'service' || sel.type === 'park'))
         set({ moving: sel, tool: 'select' });
+    },
+    editSelectedLift: () => {
+      const { game, selected } = get();
+      const lift = selected?.type === 'lift' ? game?.lifts.find((l) => l.id === selected.id) : null;
+      if (!lift) return;
+      set({ tool: 'select', draft: lift.points, editingLift: { id: lift.id, index: null } });
+      get().say(COPY.toast.pickTower);
     },
     editSelectedLine: () => {
       const { game, selected } = get();
@@ -260,8 +274,30 @@ export const useGame = create<Store>((set, get) => {
     setLayer: (layer) => set({ layer }),
 
     click: (p) => {
-      const { tool, game, moving } = get();
+      const { tool, game, moving, editingLift } = get();
       if (!game) return;
+      if (editingLift) {
+        const lift = game.lifts.find((l) => l.id === editingLift.id);
+        if (!lift) return get().cancelDraft();
+        if (editingLift.index === null) {
+          const i = towerAt(lift.points, p, CONFIG.liftSpan.pickReach);
+          if (i < 0) get().say(COPY.toast.pickTower);
+          else {
+            set({ editingLift: { id: lift.id, index: i } });
+            get().say(COPY.toast.placeTower);
+          }
+          return;
+        }
+        const r = moveTower(game, lift.id, editingLift.index, p, getTerrain(game.mapId).field);
+        if (!r.ok) get().warn(COPY.notice.towerTitle, r.reason);
+        else {
+          const moved = r.state.lifts.find((l) => l.id === lift.id)!;
+          set({ game: r.state, draft: moved.points, editingLift: { id: lift.id, index: null } });
+          persist(r.state);
+          get().say(COPY.toast.pickTower);
+        }
+        return;
+      }
       if (
         moving &&
         (moving.type === 'cannon' || moving.type === 'service' || moving.type === 'park')
