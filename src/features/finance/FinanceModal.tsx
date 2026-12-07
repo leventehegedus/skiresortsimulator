@@ -2,6 +2,7 @@ import { COPY } from '@/content/copy';
 import { CONFIG } from '@/lib/config';
 import { money } from '@/lib/format';
 import { creditAvailable } from '@/lib/sim/credit';
+import { constructionCosts } from '@/lib/sim/construction';
 import { dayOutcome } from '@/lib/sim/day';
 import type { Budgets } from '@/lib/types';
 import { Modal } from '@/features/hud/Modal';
@@ -21,6 +22,7 @@ export function FinanceModal() {
     keyof typeof COPY.finance.costs,
     number,
   ][];
+  const costs = constructionCosts(g);
   const last = g.history.slice(-8).reverse();
   return (
     <Modal title={COPY.finance.title} onClose={() => setModal(null)}>
@@ -110,6 +112,49 @@ export function FinanceModal() {
         </section>
       </div>
 
+      <section aria-label={COPY.construction.title} className="mt-5">
+        <h3 className="mb-1 text-[11px] uppercase tracking-wide text-muted">
+          {COPY.construction.title}
+        </h3>
+        {CONFIG.freeBuilding && <p className="mb-2 text-xs text-muted">{COPY.construction.free}</p>}
+        <table className="w-full text-sm">
+          <thead>
+            <tr className="text-left text-xs text-muted">
+              <th className="py-1 font-normal">&nbsp;</th>
+              <th className="py-1 text-right font-normal">{COPY.construction.paid}</th>
+              <th className="py-1 text-right font-normal">{COPY.construction.list}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {costs.map((c) => (
+              <tr key={c.category} className="border-t border-ink/10 align-top">
+                <td className="py-1.5">
+                  <details>
+                    <summary className="cursor-pointer">
+                      {COPY.construction.categories[c.category]} ({c.items.length})
+                    </summary>
+                    <ul className="mt-1 space-y-0.5 pl-4 text-xs text-muted">
+                      {c.items.map((i, n) => (
+                        <li key={n} className="flex justify-between gap-3">
+                          <span>{i.name}</span>
+                          <span>{money(i.list)}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </details>
+                </td>
+                <td className="py-1.5 text-right">{money(c.paid)}</td>
+                <td className="py-1.5 text-right">{money(c.list)}</td>
+              </tr>
+            ))}
+            <tr className="border-t border-ink/30 font-semibold">
+              <td className="py-1.5">Total</td>
+              <td className="py-1.5 text-right">{money(costs.reduce((a, c) => a + c.paid, 0))}</td>
+              <td className="py-1.5 text-right">{money(costs.reduce((a, c) => a + c.list, 0))}</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
       <h3 className="mb-1 mt-5 text-[11px] uppercase tracking-wide text-muted">Last 8 results</h3>
       {last.length === 0 ? (
         <p className="text-sm text-muted">No days played yet.</p>

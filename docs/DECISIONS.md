@@ -48,3 +48,7 @@ A lift may only start (first point) within lift reach (56 units) of a power sour
 ## One warning style
 
 Every refusal or warning (cannot build, route limits, line without source, resort cannot open, credit, unlock, import errors) opens the same popup via `warn(title, text)` in the store; the texts live in `COPY.notice` and always say what is wrong and what to do. Toasts are only for confirmations (built, removed, saved, day summary).
+
+## Construction cost report
+
+The Finance modal has a "Construction costs" table (`src/lib/sim/construction.ts`): per category (pistes, lifts, snow cannons, services, snowparks, water and power) the count, what was paid and the list price, with each object's list price in an expandable row. Because building is free for now, "Paid" shows €0 and the list price shows what it would cost. Built-in sources are not listed.

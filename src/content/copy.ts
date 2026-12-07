@@ -47,6 +47,21 @@ export const COPY = {
       'The resort needs at least one piste and one lift to open. Build both, then start the simulation.',
     ok: 'OK',
   },
+  construction: {
+    title: 'Construction costs',
+    paid: 'Paid',
+    list: 'List price',
+    free: 'Building is free for now, so “Paid” is €0. “List price” is what it would cost.',
+    none: 'Nothing built yet.',
+    categories: {
+      pistes: 'Pistes',
+      lifts: 'Lifts',
+      cannons: 'Snow cannons',
+      services: 'Services',
+      parks: 'Snowparks',
+      utilities: 'Water and power',
+    },
+  },
   lists: { pistes: 'Pistes', lifts: 'Lifts', none: 'None built yet.', del: 'Delete' },
   mapSelect: {
     title: 'Choose your mountain',
