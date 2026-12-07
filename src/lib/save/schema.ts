@@ -85,6 +85,7 @@ export const gameStateSchema = z.object({
   lines: z.array(
     z.object({
       id: z.number().int(),
+      name: z.string().optional(),
       kind: z.enum(['water', 'power']),
       points: z.array(pt).min(2).max(CONFIG.utilityLine.maxPoints),
       lengthKm: num,

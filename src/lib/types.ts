@@ -60,6 +60,8 @@ export interface UtilitySource extends Point {
 }
 export interface UtilityLine {
   id: number;
+  /** Optional: lines made before naming existed have none. */
+  name?: string;
   kind: UtilityKind;
   points: Point[];
   lengthKm: number;

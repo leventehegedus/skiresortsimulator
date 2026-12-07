@@ -52,3 +52,7 @@ Every refusal or warning (cannot build, route limits, line without source, resor
 ## Construction cost report
 
 The Finance modal has a "Construction costs" table (`src/lib/sim/construction.ts`): per category (pistes, lifts, snow cannons, services, snowparks, water and power) the count, what was paid and the list price, with each object's list price in an expandable row. Because building is free for now, "Paid" shows €0 and the list price shows what it would cost. Built-in sources are not listed.
+
+## Naming utilities
+
+Water pipes, power lines and utility sources can be renamed in the Inspector like pistes and lifts. `UtilityLine.name` is optional in the type and the save schema (no version bump); new lines are named "Water pipe 1", "Power line 2" and so on, older ones show the generic name until renamed.

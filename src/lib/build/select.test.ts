@@ -22,6 +22,24 @@ describe('selection and rename', () => {
     expect(r.lifts[0]!.name).toHaveLength(28);
     expect(rename(s, { type: 'lift', id: lift.id }, '   ')).toBe(s);
   });
+  test('water pipes, power lines and sources can be renamed', () => {
+    const line = {
+      id: 900,
+      kind: 'water' as const,
+      points: [
+        { x: 1, y: 1 },
+        { x: 2, y: 2 },
+      ],
+      lengthKm: 1,
+      cost: 0,
+      sourceId: s.sources[0]!.id,
+    };
+    const withLine = { ...s, lines: [line] };
+    const a = rename(withLine, { type: 'line', id: 900 }, ' Main feed ');
+    expect(a.lines[0]!.name).toBe('Main feed');
+    const b = rename(s, { type: 'source', id: s.sources[0]!.id }, 'North tank');
+    expect(b.sources[0]!.name).toBe('North tank');
+  });
   test('demolish gives no refund and removes the object', () => {
     const r = demolish(s, 'lift', lift.id);
     expect(r.ok && r.state.lifts).toHaveLength(0);

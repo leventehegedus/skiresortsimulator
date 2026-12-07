@@ -22,6 +22,8 @@ function pay(s: GameState, cost: number): GameState | null {
   const c = coverPurchase(s, cost);
   return c ? { ...s, funds: c.funds - cost, creditDrawn: c.creditDrawn } : null;
 }
+export const defaultLineName = (kind: UtilityKind, n: number): string =>
+  `${kind === 'water' ? 'Water pipe' : 'Power line'} ${n}`;
 export const NO_POWER =
   'No power here. A lift station must be built close to a power source or power line. Build a substation or power line first.';
 export const NO_WATER =
@@ -139,13 +141,14 @@ export function buildSource(
   };
   return { ok: true, state: { ...paid, sources: [...s.sources, src], nextId: s.nextId + 1 } };
 }
-export function buildLine(s: GameState, kind: UtilityKind, pts: Point[]): Result {
+export function buildLine(s: GameState, kind: UtilityKind, pts: Point[], name?: string): Result {
   const plan = planLine(s, kind, pts);
   if (!plan.ok) return fail(plan.reason);
   const paid = pay(s, price(plan.cost));
   if (!paid) return fail(NOPAY);
   const line = {
     id: s.nextId,
+    name: name ?? defaultLineName(kind, s.lines.filter((l) => l.kind === kind).length + 1),
     kind,
     points: pts,
     lengthKm: plan.lengthKm,

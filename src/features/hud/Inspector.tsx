@@ -50,8 +50,8 @@ export function Inspector() {
     case 'source': {
       const x = game.sources.find((y) => y.id === id);
       if (!x) return null;
-      renamable = false;
       ({ name, cost } = x);
+      name = (COPY.utilities.sourceNames as Record<string, string>)[name] ?? name;
       detail = `${x.kind === 'water' ? 'Water' : 'Power'} source · ${x.capacity.toLocaleString('en')} ${x.kind === 'water' ? 'm³' : 'kWh'}/day${x.builtIn ? ' · built in, cannot be removed' : ''}`;
       canDemolish = !x.builtIn;
       break;
@@ -59,9 +59,8 @@ export function Inspector() {
     case 'line': {
       const x = game.lines.find((y) => y.id === id);
       if (!x) return null;
-      renamable = false;
       ({ cost } = x);
-      name = x.kind === 'water' ? 'Water pipe' : 'Power line';
+      name = x.name ?? (x.kind === 'water' ? 'Water pipe' : 'Power line');
       detail = `${x.lengthKm.toFixed(2)} km`;
       break;
     }

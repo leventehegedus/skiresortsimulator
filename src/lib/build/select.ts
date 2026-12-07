@@ -27,7 +27,7 @@ export function findObjectAt(s: GameState, p: Point): Ref | null {
 }
 
 export const NAME_MAX = 28;
-/** Renames a piste, lift, cannon, service or park. Trims and caps the name at 28 characters; empty names are ignored. */
+/** Renames a piste, lift, cannon, service, park, utility source or line. Trims and caps the name at 28 characters; empty names are ignored. */
 export function rename(s: GameState, ref: Ref, raw: string): GameState {
   const name = raw.trim().slice(0, NAME_MAX);
   if (!name) return s;
@@ -44,6 +44,13 @@ export function rename(s: GameState, ref: Ref, raw: string): GameState {
       return { ...s, services: map(s.services) };
     case 'park':
       return { ...s, parks: map(s.parks) };
+    case 'source':
+      return { ...s, sources: map(s.sources) };
+    case 'line':
+      return {
+        ...s,
+        lines: s.lines.map((x) => (x.id === ref.id ? { ...x, name } : x)),
+      };
     default:
       return s;
   }

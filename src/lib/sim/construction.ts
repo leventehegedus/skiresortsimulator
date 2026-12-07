@@ -75,7 +75,7 @@ export function constructionCosts(g: GameState): CostGroup[] {
       })),
     ...g.lines.map((l) => ({
       category: 'utilities' as const,
-      name: l.kind === 'water' ? 'Water pipe' : 'Power line',
+      name: l.name ?? (l.kind === 'water' ? 'Water pipe' : 'Power line'),
       paid: l.cost,
       list: utilityLineCost(l.kind, l.lengthKm),
     })),
