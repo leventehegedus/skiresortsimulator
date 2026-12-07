@@ -53,3 +53,24 @@ test('cannons build, locked services refuse, Esc and Delete work', async ({ page
   await page.keyboard.press('Delete');
   await expect(page.getByLabel('Resort intelligence')).toContainText('Snow cannons0');
 });
+
+test('phones get a message instead of the game; tablets get the game', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  await expect(page.getByRole('alert')).toContainText('Tablet or larger');
+  await expect(page.getByRole('radio')).toHaveCount(0);
+  await page.setViewportSize({ width: 820, height: 1180 });
+  await expect(page.getByRole('radio')).toHaveCount(5);
+});
+
+test('utility lines must start at a source', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: /Start building resort/ }).click();
+  const box = (await page.locator('canvas').first().boundingBox())!;
+  await page.getByRole('button', { name: 'Utilities', exact: true }).click();
+  await page.getByRole('radio', { name: /Power line/ }).click();
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 3);
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Start the power line next to' }),
+  ).toBeVisible();
+});

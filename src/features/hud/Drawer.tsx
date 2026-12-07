@@ -9,7 +9,9 @@ import { COPY } from '@/content/copy';
 import { cannonRadius, isUnlocked } from '@/lib/build/costs';
 import { CONFIG, type CannonKey, type LiftKey, type ServiceKey } from '@/lib/config';
 import { money } from '@/lib/format';
-import { useGame, type Tool } from '@/store/game';
+import { UTILITY_TOOLS, useGame, type Tool } from '@/store/game';
+import { balance } from '@/lib/utilities/network';
+import type { PlantKey } from '@/lib/config';
 import { Inspector } from './Inspector';
 
 const row = (on: boolean, locked: boolean) =>
@@ -129,7 +131,82 @@ export function Drawer() {
         />
       )}
 
+      {UTILITY_TOOLS.includes(tool) && <Utilities />}
+
       {tool === 'select' && <Inspector />}
     </aside>
+  );
+}
+
+const SUBTOOLS = ['waterLine', 'powerLine', 'reservoir', 'substation', 'plant'] as const;
+
+function Utilities() {
+  const s = useGame();
+  const g = s.game!;
+  const b = balance(g);
+  const u = CONFIG.utilities;
+  const cost = (t: (typeof SUBTOOLS)[number]) =>
+    t === 'reservoir'
+      ? money(u.reservoir.cost)
+      : t === 'substation'
+        ? money(u.substation.cost)
+        : null;
+  return (
+    <section className="space-y-4">
+      <dl className="grid grid-cols-2 gap-x-3 gap-y-1 rounded-xl bg-panel-2 p-3 text-sm">
+        <dt className="text-muted">Water demand</dt>
+        <dd className="text-right">
+          {Math.round(b.water)} / {b.waterSupply} m³
+        </dd>
+        <dt className="text-muted">Power demand</dt>
+        <dd className="text-right">
+          {Math.round(b.power)} / {Math.round(b.powerSupply)} kWh
+        </dd>
+      </dl>
+      <div role="radiogroup" aria-label="Utility tool" className="grid grid-cols-2 gap-2">
+        {SUBTOOLS.map((t) => (
+          <button
+            key={t}
+            type="button"
+            role="radio"
+            aria-checked={s.tool === t}
+            onClick={() => s.setTool(t)}
+            className={row(s.tool === t, false)}
+          >
+            <span>
+              <strong className="block">{COPY.utilities.subtools[t]}</strong>
+              {cost(t) && <span className="text-xs text-muted">{cost(t)}</span>}
+            </span>
+          </button>
+        ))}
+      </div>
+      {s.tool === 'plant' && (
+        <Pick<PlantKey>
+          items={(Object.keys(u.plants) as PlantKey[]).map((k) => ({
+            key: k,
+            label: COPY.utilities.sourceNames[k],
+            meta: `${u.plants[k].capacity.toLocaleString('en')} kWh · ${money(u.plants[k].cost)}`,
+            unlock: u.plants[k].unlock,
+          }))}
+          value={s.plantKind}
+          unlocked={g.unlocked}
+          onPick={(k) => s.setKind({ plantKind: k })}
+        />
+      )}
+      <p className="text-xs text-muted">
+        Lines cost {money(CONFIG.utilityLine.minCost)} minimum,{' '}
+        {money(CONFIG.utilityLine.perKmWater)} (water) or {money(CONFIG.utilityLine.perKmPower)}{' '}
+        (power) per km.
+      </p>
+      <button
+        type="button"
+        onClick={() => {
+          if (window.confirm(COPY.game.confirmChange)) s.backToSelect();
+        }}
+        className="w-full rounded-xl border border-white/15 px-3 py-2 text-sm font-semibold hover:bg-panel-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ice"
+      >
+        {COPY.game.changeMountain}
+      </button>
+    </section>
   );
 }

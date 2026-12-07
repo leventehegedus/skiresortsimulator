@@ -78,3 +78,19 @@ export const seasonLabel = (day: number): string => {
         ? 'Late winter'
         : 'Spring conditions';
 };
+
+/** Short weather description for the map chip. */
+export function weatherLabel(w: {
+  temp: number;
+  wind: number;
+  visibility: number;
+  storm: boolean;
+  snowfall: number;
+}): string {
+  if (w.storm) return w.snowfall > 0 ? 'Snowstorm' : 'Storm';
+  if (w.snowfall > 0) return 'Snowfall';
+  if (w.visibility < 1100) return 'Poor visibility';
+  if (w.temp > 4) return 'Mild and thawing';
+  if (w.temp < -12) return 'Bitterly cold';
+  return 'Cold and clear';
+}

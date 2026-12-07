@@ -9,7 +9,8 @@ export function Inspector() {
   const { game, selected, renameSelected, demolishSelected } = useGame();
   if (!game || !selected) return <p className="text-sm text-muted">{COPY.inspector.none}</p>;
   const id = selected.id;
-  let name = '',
+  let canDemolish = true,
+    name = '',
     detail = '',
     cost = 0,
     offline = false,
@@ -46,6 +47,24 @@ export function Inspector() {
       offline = !serviceWorks(game, s);
       break;
     }
+    case 'source': {
+      const x = game.sources.find((y) => y.id === id);
+      if (!x) return null;
+      renamable = false;
+      ({ name, cost } = x);
+      detail = `${x.kind === 'water' ? 'Water' : 'Power'} source · ${x.capacity.toLocaleString('en')} ${x.kind === 'water' ? 'm³' : 'kWh'}/day${x.builtIn ? ' · built in, cannot be removed' : ''}`;
+      canDemolish = !x.builtIn;
+      break;
+    }
+    case 'line': {
+      const x = game.lines.find((y) => y.id === id);
+      if (!x) return null;
+      renamable = false;
+      ({ cost } = x);
+      name = x.kind === 'water' ? 'Water pipe' : 'Power line';
+      detail = `${x.lengthKm.toFixed(2)} km`;
+      break;
+    }
     default:
       renamable = false;
       name = selected.type;
@@ -79,13 +98,15 @@ export function Inspector() {
           {COPY.inspector.offline}
         </p>
       )}
-      <button
-        type="button"
-        onClick={demolishSelected}
-        className="rounded-lg border border-danger/60 px-3 py-1.5 text-sm font-semibold text-danger focus-visible:outline focus-visible:outline-2 focus-visible:outline-danger"
-      >
-        {COPY.inspector.demolish}
-      </button>
+      {canDemolish && (
+        <button
+          type="button"
+          onClick={demolishSelected}
+          className="rounded-lg border border-danger/60 px-3 py-1.5 text-sm font-semibold text-danger focus-visible:outline focus-visible:outline-2 focus-visible:outline-danger"
+        >
+          {COPY.inspector.demolish}
+        </button>
+      )}
       <p className="text-xs text-muted">{COPY.inspector.demolishNote}</p>
     </div>
   );

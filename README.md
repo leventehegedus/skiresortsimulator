@@ -12,7 +12,7 @@ pnpm dev        # local dev server
 pnpm lint && pnpm typecheck && pnpm test && pnpm build
 ```
 
-Node 22+. Game rules live in `src/lib/` (pure, tested); see `docs/METHOD.md`.
+Node 22+. Runs on tablets, laptops and desktops; phones are not supported. Game rules live in `src/lib/` (pure, tested); see `docs/METHOD.md`.
 
 ## Deploy
 

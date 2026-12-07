@@ -1,5 +1,9 @@
 // UI copy. Extend per feature; nothing user-facing belongs in components.
 export const COPY = {
+  unsupported: {
+    title: 'Tablet or larger screen needed',
+    body: 'Alpine Architect is built for tablets, laptops and desktops. It does not run on phones. Open it on a larger screen, or enlarge this window.',
+  },
   mapSelect: {
     title: 'Choose your mountain',
     subtitle: 'Each mountain has its own terrain, climate and challenge.',
@@ -33,6 +37,23 @@ export const COPY = {
       label: 'Snow',
       hint: 'Click to place a snow cannon. It needs water and power to work.',
     },
+    waterLine: {
+      label: 'Utilities',
+      hint: 'Draw a water pipe starting at a water intake, reservoir or a connected pipe. Finish the route to build it.',
+    },
+    powerLine: {
+      label: 'Utilities',
+      hint: 'Draw a power line starting at a grid connection, substation, plant or a connected line. Finish the route to build it.',
+    },
+    reservoir: { label: 'Utilities', hint: 'Place a mountain reservoir. It adds water capacity.' },
+    substation: {
+      label: 'Utilities',
+      hint: 'Place an electrical substation. It adds grid capacity.',
+    },
+    plant: {
+      label: 'Utilities',
+      hint: 'Place a local power plant. It adds generation capacity and may have daily fuel costs.',
+    },
     service: {
       label: 'Services',
       hint: 'Choose an unlocked service, then place it on the mountain.',
@@ -45,6 +66,33 @@ export const COPY = {
     credit: (amount: string) => `Recovery credit drawn: ${amount}`,
     needPoints: 'Add at least 2 points first.',
     locked: 'Unlock this in the development tree first.',
+  },
+  utilities: {
+    sourceNames: {
+      reservoir: 'Mountain reservoir',
+      substation: 'Electrical substation',
+      hydro: 'Hydro power plant',
+      solar: 'Solar farm',
+      wind: 'Wind farm',
+      biomass: 'Biomass power plant',
+    },
+    subtools: {
+      waterLine: 'Water pipe',
+      powerLine: 'Power line',
+      reservoir: 'Reservoir',
+      substation: 'Substation',
+      plant: 'Power plant',
+    },
+    hints: {
+      waterLine:
+        'Draw a water pipe starting at a water intake, reservoir or a connected pipe. Finish the route to build it.',
+      powerLine:
+        'Draw a power line starting at a grid connection, substation, plant or a connected line. Finish the route to build it.',
+      reservoir: 'Place a mountain reservoir. It adds water capacity.',
+      substation: 'Place an electrical substation. It adds grid capacity.',
+      plant:
+        'Place a local power plant. It adds generation capacity and may have daily fuel costs.',
+    },
   },
   hud: {
     funds: 'Funds',

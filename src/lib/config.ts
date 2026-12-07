@@ -304,6 +304,8 @@ export const CONFIG = {
   },
   satisfaction: { base: 68, min: 15, max: 98, liftControl: 1.12 },
   speeds: { secondsPerDay: 5, options: [1, 2, 4] },
+  // Phones are not supported. Tablets (short side >= 600 css px) are. 560 leaves room for narrow desktop windows.
+  minShortSide: 560,
   toastMs: 2600,
   history: 90,
   feed: { keep: 72, show: 16, seedPerTopic: 3, perDay: 4 },

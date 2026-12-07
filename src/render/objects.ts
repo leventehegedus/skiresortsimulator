@@ -13,6 +13,8 @@ const SEL = rgb('#f0c77b'),
 const LIFT_COL = rgb('#2f3b46'),
   TOWER = rgb('#4b5560'),
   STATION = rgb('#d9e2e8');
+const WATER_COL = rgb('#3f9fd0'),
+  POWER_COL = rgb('#e0b040');
 const SNOW_COL = rgb('#eaf6fb'),
   CANNON_COL = rgb('#4a9fbf');
 
@@ -71,6 +73,11 @@ export function buildObjects(
     g.box([p[0], p[1] + 0.55, p[2]], [1.8, 1.1, 1.4], col);
     g.cylinder([p[0], p[1] + 1.1, p[2]], 0.5, 1.3, 0.1, rgb('#5a4a42'), 4);
     if (isSel('service', s.id)) ring(g, s, 2.2, SEL, heightAt);
+  }
+  for (const l of game.lines) {
+    const col = l.kind === 'water' ? WATER_COL : POWER_COL;
+    g.ribbon(follow(l.points, 0.2), 0.35, col);
+    if (isSel('line', l.id)) g.ribbon(follow(l.points, 0.16), 1, SEL);
   }
   for (const s of game.sources) {
     const p = at(s, 0);

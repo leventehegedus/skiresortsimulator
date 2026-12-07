@@ -3,14 +3,24 @@ import { DIFFICULTY_COLORS } from '@/content/labels';
 import { liftCost } from '@/lib/build/costs';
 import { pisteCost, rateRoute, routeLengthKm } from '@/lib/build/piste';
 import { money } from '@/lib/format';
-import { useGame } from '@/store/game';
+import { lineCost, useGame } from '@/store/game';
 import { getTerrain } from '@/store/terrain';
 
 export function DraftBox() {
   const { draft, tool, game, liftKind, undoPoint, finishDraft, cancelDraft } = useGame();
-  if (!game || draft.length === 0 || (tool !== 'piste' && tool !== 'lift')) return null;
+  if (
+    !game ||
+    draft.length === 0 ||
+    (tool !== 'piste' && tool !== 'lift' && tool !== 'waterLine' && tool !== 'powerLine')
+  )
+    return null;
   const km = routeLengthKm(draft);
-  const cost = tool === 'piste' ? pisteCost(km) : liftCost(liftKind, km);
+  const cost =
+    tool === 'piste'
+      ? pisteCost(km)
+      : tool === 'lift'
+        ? liftCost(liftKind, km)
+        : lineCost(tool, draft);
   const mix = { blue: 0, red: 0, black: 0 };
   if (tool === 'piste' && draft.length > 1)
     for (const s of rateRoute(draft, getTerrain(game.mapId).field)) mix[s.difficulty] += s.length;

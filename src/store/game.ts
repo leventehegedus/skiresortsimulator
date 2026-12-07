@@ -1,23 +1,67 @@
 import { create } from 'zustand';
-import { CANNON_LABELS, LIFT_LABELS, SERVICE_LABELS } from '@/content/labels';
 import { COPY } from '@/content/copy';
+import { CANNON_LABELS, LIFT_LABELS, SERVICE_LABELS } from '@/content/labels';
 import {
   buildCannon,
   buildLift,
+  buildLine,
   buildPiste,
   buildService,
+  buildSource,
   demolish,
   type ObjectKind,
   type Result,
 } from '@/lib/build/actions';
+import { utilityLineCost } from '@/lib/build/costs';
+import { routeLengthKm } from '@/lib/build/piste';
 import { rename, type Ref } from '@/lib/build/select';
-import { CONFIG, type CannonKey, type LiftKey, type MapId, type ServiceKey } from '@/lib/config';
+import {
+  CONFIG,
+  type CannonKey,
+  type LiftKey,
+  type MapId,
+  type PlantKey,
+  type ServiceKey,
+} from '@/lib/config';
 import { money } from '@/lib/format';
+import { purchaseNode } from '@/lib/progress/devtree';
+import { drawManual } from '@/lib/sim/credit';
+import { setBudget } from '@/lib/sim/budgets';
+import { stepDay } from '@/lib/sim/day';
 import { newGame } from '@/lib/state';
-import type { GameState, Point } from '@/lib/types';
+import type { Budgets, GameState, Point } from '@/lib/types';
+import { findSource } from '@/lib/utilities/network';
+import { MILESTONES } from '@/content/development';
+import { loadLocal, saveLocal } from './persist';
 import { getTerrain } from './terrain';
 
-export type Tool = 'select' | 'piste' | 'lift' | 'cannon' | 'service';
+export type Tool =
+  | 'select'
+  | 'piste'
+  | 'lift'
+  | 'cannon'
+  | 'service'
+  | 'waterLine'
+  | 'powerLine'
+  | 'reservoir'
+  | 'substation'
+  | 'plant';
+export const UTILITY_TOOLS: Tool[] = ['waterLine', 'powerLine', 'reservoir', 'substation', 'plant'];
+const ROUTE_TOOLS: Tool[] = ['piste', 'lift', 'waterLine', 'powerLine'];
+export type Layer =
+  | 'terrain'
+  | 'elevation'
+  | 'slope'
+  | 'aspect'
+  | 'difficulty'
+  | 'lifts'
+  | 'snowmaking'
+  | 'services'
+  | 'environment'
+  | 'crowding'
+  | 'water'
+  | 'power';
+export type Modal = 'finance' | 'dev' | null;
 interface Toast {
   id: number;
   text: string;
@@ -31,14 +75,21 @@ interface Store {
   liftKind: LiftKey;
   cannonKind: CannonKey;
   serviceKind: ServiceKey;
+  plantKind: PlantKey;
   draft: Point[];
   selected: Ref | null;
   toast: Toast | null;
+  running: boolean;
+  speed: number;
+  modal: Modal;
+  layer: Layer;
   pick: (id: MapId) => void;
   start: () => void;
   backToSelect: () => void;
   setTool: (t: Tool) => void;
-  setKind: (patch: Partial<Pick<Store, 'liftKind' | 'cannonKind' | 'serviceKind'>>) => void;
+  setKind: (
+    patch: Partial<Pick<Store, 'liftKind' | 'cannonKind' | 'serviceKind' | 'plantKind'>>,
+  ) => void;
   click: (p: Point) => void;
   undoPoint: () => void;
   cancelDraft: () => void;
@@ -47,10 +98,32 @@ interface Store {
   demolishSelected: () => void;
   renameSelected: (name: string) => void;
   say: (text: string) => void;
+  toggleRun: () => void;
+  setSpeed: (n: number) => void;
+  tick: () => void;
+  setBudget: (key: keyof Budgets, value: number) => void;
+  drawCredit: () => void;
+  buyNode: (id: string) => void;
+  setModal: (m: Modal) => void;
+  setLayer: (l: Layer) => void;
+  saveNow: () => void;
+  loadSaved: () => boolean;
+  loadState: (g: GameState) => void;
+  reset: () => void;
 }
 
 let toastSeq = 0;
-const ROUTE_TOOLS: Tool[] = ['piste', 'lift'];
+const fresh = {
+  tool: 'select' as Tool,
+  draft: [] as Point[],
+  selected: null as Ref | null,
+  toast: null as Toast | null,
+  running: false,
+  modal: null as Modal,
+  layer: 'terrain' as Layer,
+};
+const milestoneName = (id: string) => MILESTONES.find((m) => m.id === id)?.name ?? id;
+
 export const useGame = create<Store>((set, get) => {
   /** Applies a build result: commits state, reports credit draws and errors, selects the new object. */
   const commit = (r: Result, type: ObjectKind, label: string): boolean => {
@@ -60,39 +133,32 @@ export const useGame = create<Store>((set, get) => {
       return false;
     }
     const next = r.state;
-    const cost = s.funds - next.funds + (next.creditDrawn - s.creditDrawn);
-    set({ game: next, selected: { type, id: next.nextId - 1 }, draft: [] });
     const drawn = next.creditDrawn - s.creditDrawn;
+    const cost = s.funds - next.funds + drawn;
+    set({ game: next, selected: { type, id: next.nextId - 1 }, draft: [] });
     get().say(
       COPY.toast.built(label, money(cost)) +
         (drawn > 0 ? ` · ${COPY.toast.credit(money(drawn))}` : ''),
     );
+    saveLocal(next);
     return true;
   };
+
   return {
     screen: 'select',
     pickedMap: 'hochgrat',
     game: null,
-    tool: 'select',
+    ...fresh,
+    speed: 1,
     liftKind: 'chair',
     cannonKind: 'fan',
     serviceKind: 'skiSchool',
-    draft: [],
-    selected: null,
-    toast: null,
+    plantKind: 'hydro',
     pick: (id) => set({ pickedMap: id }),
-    start: () =>
-      set({
-        screen: 'game',
-        game: newGame(get().pickedMap),
-        tool: 'select',
-        draft: [],
-        selected: null,
-        toast: null,
-      }),
+    start: () => set({ screen: 'game', game: newGame(get().pickedMap), ...fresh }),
     // Changing mountain clears all state (confirmation is the caller's job).
-    backToSelect: () =>
-      set({ screen: 'select', game: null, draft: [], selected: null, toast: null, tool: 'select' }),
+    backToSelect: () => set({ screen: 'select', game: null, ...fresh }),
+    reset: () => set({ game: newGame(get().game!.mapId), ...fresh }),
     setTool: (tool) =>
       set({ tool, draft: [], selected: tool === 'select' ? get().selected : null }),
     setKind: (patch) => set(patch),
@@ -100,25 +166,36 @@ export const useGame = create<Store>((set, get) => {
     select: (selected) => set({ selected }),
     undoPoint: () => set({ draft: get().draft.slice(0, -1) }),
     cancelDraft: () => set({ draft: [] }),
+    setModal: (modal) => set({ modal }),
+    setLayer: (layer) => set({ layer }),
+
     click: (p) => {
       const { tool, game } = get();
       if (!game) return;
       if (ROUTE_TOOLS.includes(tool)) {
-        if (get().draft.length >= CONFIG.piste.maxPoints) {
-          get().say(`A route can have at most ${CONFIG.piste.maxPoints} points.`);
+        const isLine = tool === 'waterLine' || tool === 'powerLine';
+        const max = isLine ? CONFIG.utilityLine.maxPoints : CONFIG.piste.maxPoints;
+        if (get().draft.length >= max) {
+          get().say(`A route can have at most ${max} points.`);
           return;
         }
+        if (isLine && get().draft.length === 0) {
+          const kind = tool === 'waterLine' ? 'water' : 'power';
+          if (findSource(game, kind, p) === null) {
+            get().say(`Start the ${kind} line next to a ${kind} source or line.`);
+            return;
+          }
+        }
         set({ draft: [...get().draft, p] });
+      } else if (tool === 'reservoir' || tool === 'substation' || tool === 'plant') {
+        const kind = tool === 'plant' ? get().plantKind : tool;
+        commit(buildSource(game, kind, p), 'source', COPY.utilities.sourceNames[kind]);
       } else if (tool === 'cannon') {
+        const k = get().cannonKind;
         commit(
-          buildCannon(
-            game,
-            get().cannonKind,
-            p,
-            `${CANNON_LABELS[get().cannonKind]} ${game.cannons.length + 1}`,
-          ),
+          buildCannon(game, k, p, `${CANNON_LABELS[k]} ${game.cannons.length + 1}`),
           'cannon',
-          CANNON_LABELS[get().cannonKind],
+          CANNON_LABELS[k],
         );
       } else if (tool === 'service') {
         const k = get().serviceKind,
@@ -135,6 +212,7 @@ export const useGame = create<Store>((set, get) => {
         );
       }
     },
+
     finishDraft: () => {
       const { tool, game, draft } = get();
       if (!game || !ROUTE_TOOLS.includes(tool)) return;
@@ -145,6 +223,13 @@ export const useGame = create<Store>((set, get) => {
       if (tool === 'piste') {
         const name = `Piste ${game.pistes.length + 1}`;
         commit(buildPiste(game, getTerrain(game.mapId).field, draft, name), 'piste', name);
+      } else if (tool === 'waterLine' || tool === 'powerLine') {
+        const kind = tool === 'waterLine' ? 'water' : 'power';
+        commit(
+          buildLine(game, kind, draft),
+          'line',
+          kind === 'water' ? 'Water pipe' : 'Power line',
+        );
       } else {
         const k = get().liftKind,
           name = `${LIFT_LABELS[k]} ${game.lifts.filter((l) => l.kind === k).length + 1}`;
@@ -152,6 +237,7 @@ export const useGame = create<Store>((set, get) => {
       }
       if (get().draft.length === 0) set({ tool: 'select' });
     },
+
     demolishSelected: () => {
       const { game, selected } = get();
       if (!game || !selected) return;
@@ -160,7 +246,7 @@ export const useGame = create<Store>((set, get) => {
         get().say(r.reason);
         return;
       }
-      const pool = {
+      const pools: Record<ObjectKind, { id: number; name?: string }[]> = {
         piste: game.pistes,
         lift: game.lifts,
         cannon: game.cannons,
@@ -168,14 +254,96 @@ export const useGame = create<Store>((set, get) => {
         park: game.parks,
         source: game.sources,
         line: game.lines,
-      }[selected.type] as { id: number; name?: string }[];
-      const name = pool.find((x) => x.id === selected.id)?.name ?? selected.type;
+      };
+      const name = pools[selected.type].find((x) => x.id === selected.id)?.name ?? selected.type;
       set({ game: r.state, selected: null });
       get().say(COPY.toast.removed(name));
+      saveLocal(r.state);
     },
     renameSelected: (name) => {
       const { game, selected } = get();
       if (game && selected) set({ game: rename(game, selected, name) });
     },
+
+    toggleRun: () => {
+      const g = get().game!;
+      if (!get().running && (!g.pistes.length || !g.lifts.length)) {
+        get().say('The resort needs at least one piste and one lift to open.');
+        return;
+      }
+      set({ running: !get().running });
+    },
+    setSpeed: (speed) => set({ speed }),
+    // One simulated day. Randomness is injected here, at the edge of the UI.
+    tick: () => {
+      const g = get().game;
+      if (!g) return;
+      if (!g.pistes.length || !g.lifts.length) {
+        set({ running: false });
+        get().say('Simulation paused: the resort needs at least one piste and one lift.');
+        return;
+      }
+      const { state, result, newMilestones } = stepDay(g, Math.random);
+      set({ game: state });
+      saveLocal(state);
+      const sign = result.profit >= 0 ? '+' : '-';
+      get().say(
+        newMilestones.length
+          ? `Milestone: ${milestoneName(newMilestones[0]!)} · +${newMilestones.length > 1 ? 'DP' : 'DP'}`
+          : `Day ${result.day}: ${result.visitors.toLocaleString('en')} guests · ${sign}${money(Math.abs(result.profit))} · satisfaction ${Math.round(result.satisfaction)}/100`,
+      );
+    },
+
+    setBudget: (key, value) => {
+      const g = get().game;
+      if (g) set({ game: { ...g, budgets: setBudget(g.budgets, key, value) } });
+    },
+    drawCredit: () => {
+      const g = get().game!;
+      const c = drawManual({ funds: g.funds, creditDrawn: g.creditDrawn });
+      if (c.creditDrawn === g.creditDrawn) {
+        get().say('Recovery credit can only be drawn when cash is below €5.00m.');
+        return;
+      }
+      set({ game: { ...g, ...c } });
+      get().say(COPY.toast.credit(money(c.creditDrawn - g.creditDrawn)));
+    },
+    buyNode: (id) => {
+      const g = get().game!;
+      const r = purchaseNode(g, id);
+      if (!r.ok) {
+        get().say(r.reason);
+        return;
+      }
+      set({ game: r.state });
+      saveLocal(r.state);
+      get().say('Technology unlocked · new options added to construction tools.');
+    },
+
+    saveNow: () => {
+      const g = get().game;
+      if (g)
+        get().say(
+          saveLocal(g) ? 'Resort saved.' : 'Could not save: browser storage is unavailable.',
+        );
+    },
+    loadSaved: () => {
+      const r = loadLocal();
+      if (!r) {
+        get().say('No saved resort found.');
+        return false;
+      }
+      if (!r.ok) {
+        get().say(r.error);
+        return false;
+      }
+      get().loadState(r.state);
+      return true;
+    },
+    loadState: (g) => set({ screen: 'game', game: g, pickedMap: g.mapId, ...fresh }),
   };
 });
+
+/** Cost preview of a utility line draft. */
+export const lineCost = (tool: Tool, pts: Point[]): number =>
+  utilityLineCost(tool === 'waterLine' ? 'water' : 'power', routeLengthKm(pts));

@@ -20,3 +20,4 @@
 - Never edit `reference/`.
 - No user text as HTML. No network calls, no tracking. No `any` without a justified comment.
 - Conventional commits.
+- Phones are not supported (`DeviceGate`, short side < 560 px shows a message). Tablets are. Do not add phone layouts or the 360 px / 560 px breakpoints.
