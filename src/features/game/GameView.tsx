@@ -19,6 +19,7 @@ import {
 import { mapToScene, pickTerrain, sceneToMap } from '@/render/picking';
 import { Renderer } from '@/render/renderer';
 import { scaleBar } from '@/render/scale';
+import { weatherLabel } from '@/lib/sim/weather';
 import { getTerrain } from '@/store/terrain';
 import { useGame } from '@/store/game';
 
@@ -253,6 +254,10 @@ export function GameView() {
       <div className="pointer-events-none absolute left-3 top-3 flex flex-wrap gap-2 text-xs font-semibold text-[#294354]">
         <span className="rounded-full bg-[rgba(248,252,250,.88)] px-3 py-1">
           {map.name} · {map.region}
+        </span>
+        <span className="rounded-full bg-[rgba(248,252,250,.88)] px-3 py-1">
+          {weatherLabel(game.weather)} · {game.weather.temp.toFixed(1)} °C · wind{' '}
+          {game.weather.wind} km/h · snow {Math.round(game.snowCm)} cm
         </span>
         {cursor && (
           <span className="rounded-full bg-[rgba(248,252,250,.88)] px-3 py-1">

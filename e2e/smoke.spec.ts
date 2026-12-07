@@ -74,3 +74,37 @@ test('utility lines must start at a source', async ({ page }) => {
     page.getByRole('status').filter({ hasText: 'Start the power line next to' }),
   ).toBeVisible();
 });
+
+test('run days at 4x, change a budget, read the finance modal', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: /Start building resort/ }).click();
+  const box = (await page.locator('canvas').first().boundingBox())!;
+  const cx = box.x + box.width / 2,
+    cy = box.y + box.height / 2;
+  await page.getByRole('button', { name: 'Start simulation' }).click();
+  await expect(
+    page.getByRole('status').filter({ hasText: 'needs at least one piste and one lift' }),
+  ).toBeVisible();
+
+  await page.getByRole('button', { name: 'Lifts', exact: true }).click();
+  await page.mouse.click(cx - 40, cy + 100);
+  await page.mouse.click(cx + 10, cy - 10);
+  await page.keyboard.press('Enter');
+  await page.getByRole('button', { name: 'Pistes', exact: true }).click();
+  await page.mouse.click(cx + 10, cy - 10);
+  await page.mouse.click(cx - 40, cy + 100);
+  await page.keyboard.press('Enter');
+
+  await page.getByRole('button', { name: /Budget/ }).click();
+  const dialog = page.getByRole('dialog', { name: 'Budget & pricing' });
+  await expect(dialog).toBeVisible();
+  await dialog.getByLabel(/Ticket price/).fill('80');
+  await expect(dialog.getByLabel(/Ticket price/)).toHaveValue('80');
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+
+  await page.getByRole('radio', { name: '4×' }).click();
+  await page.getByRole('button', { name: 'Start simulation' }).click();
+  await expect(page.locator('header').first()).toContainText('Day2', { timeout: 6000 });
+  await page.getByRole('button', { name: 'Pause' }).click();
+});

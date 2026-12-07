@@ -1,14 +1,29 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { FinanceModal } from '@/features/finance/FinanceModal';
 import { DraftBox } from '@/features/hud/DraftBox';
 import { Drawer } from '@/features/hud/Drawer';
 import { Rail } from '@/features/hud/Rail';
 import { RightPanel } from '@/features/hud/RightPanel';
 import { Toast } from '@/features/hud/Toast';
 import { TopBar } from '@/features/hud/TopBar';
+import { useGame } from '@/store/game';
+import { CONFIG } from '@/lib/config';
 import { GameView } from './GameView';
 
 export function Shell() {
   const [drawer, setDrawer] = useState(true);
+  const running = useGame((s) => s.running);
+  const speed = useGame((s) => s.speed);
+  const modal = useGame((s) => s.modal);
+  // 1x = 5 s per day; 2x and 4x shorten the interval.
+  useEffect(() => {
+    if (!running) return;
+    const id = setInterval(
+      () => useGame.getState().tick(),
+      (CONFIG.speeds.secondsPerDay * 1000) / speed,
+    );
+    return () => clearInterval(id);
+  }, [running, speed]);
   return (
     <div className="flex h-screen w-screen flex-col overflow-hidden">
       <TopBar />
@@ -42,6 +57,7 @@ export function Shell() {
           )}
         </div>
         <RightPanel />
+        {modal === 'finance' && <FinanceModal />}
       </div>
     </div>
   );
