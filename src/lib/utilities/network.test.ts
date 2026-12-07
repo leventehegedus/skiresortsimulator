@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 import {
   balance,
   cannonHasUtilities,
+  junctions,
   liftCapacity,
   planLine,
   removeSource,
@@ -126,5 +127,53 @@ describe('balance', () => {
     w.sources[1]!.capacity = 300; // power ratio 0.5
     expect(liftCapacity(w, [], balance(w))).toBe(900);
     expect(liftCapacity(w, ['lift_control'], balance(w))).toBe(Math.floor(1800 * 0.5 * 1.12));
+  });
+});
+
+describe('junctions', () => {
+  test('a line that starts on another line gets a pole on the parent; a line from a source does not', () => {
+    const s: UtilitySource = {
+      id: 1,
+      kind: 'power',
+      name: 'substation',
+      x: 100,
+      y: 100,
+      capacity: 100,
+      builtIn: false,
+      cost: 0,
+    };
+    const main = {
+      id: 2,
+      kind: 'power' as const,
+      points: [
+        { x: 120, y: 100 },
+        { x: 400, y: 100 },
+      ],
+      lengthKm: 3,
+      cost: 0,
+      sourceId: 1,
+    };
+    const branch = {
+      id: 3,
+      kind: 'power' as const,
+      points: [
+        { x: 300, y: 120 },
+        { x: 300, y: 400 },
+      ],
+      lengthKm: 3,
+      cost: 0,
+      sourceId: 1,
+    };
+    const w: UtilityWorld = {
+      sources: [s],
+      lines: [main, branch],
+      lifts: [],
+      cannons: [],
+      services: [],
+    };
+    const js = junctions(w);
+    expect(js).toHaveLength(1);
+    expect(js[0]!.pole).toEqual({ x: 300, y: 100 });
+    expect(js[0]!.branch).toEqual({ x: 300, y: 120 });
   });
 });

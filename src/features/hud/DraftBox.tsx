@@ -7,7 +7,7 @@ import { lineCost, useGame } from '@/store/game';
 import { getTerrain } from '@/store/terrain';
 
 export function DraftBox() {
-  const { draft, tool, game, liftKind, undoPoint, finishDraft, cancelDraft } = useGame();
+  const { draft, tool, game, liftKind, undoPoint, finishDraft, cancelDraft, editing } = useGame();
   if (
     !game ||
     draft.length === 0 ||
@@ -35,6 +35,7 @@ export function DraftBox() {
       aria-label="Route draft"
       className="absolute left-1/2 top-[7rem] z-10 w-[min(420px,92vw)] -translate-x-1/2 space-y-2 rounded-2xl border border-ink/20 bg-panel/95 p-3 shadow-xl"
     >
+      {editing !== null && <div className="text-xs text-muted">{COPY.draft.editing}</div>}
       <div className="text-sm">
         {draft.length} points · {km.toFixed(2)} km · <strong>{money(cost)}</strong>
       </div>

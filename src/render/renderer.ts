@@ -39,6 +39,7 @@ export class Renderer {
   private objVao: WebGLVertexArrayObject | null = null;
   private objVbo: WebGLBuffer | null = null;
   private objCount = 0;
+  private blinkFrom: number | null = null;
   private uVP: WebGLUniformLocation;
   private uFog: {
     color: WebGLUniformLocation;
@@ -94,7 +95,13 @@ export class Renderer {
   }
 
   /** Uploads the (small) object geometry: built objects, route draft, selection. */
-  setObjects(vertices: Float32Array): void {
+  /** True when some geometry blinks, so the caller must keep redrawing. */
+  get blinks(): boolean {
+    return this.blinkFrom !== null;
+  }
+
+  setObjects(vertices: Float32Array, blinkFrom: number | null = null): void {
+    this.blinkFrom = blinkFrom;
     const gl = this.gl;
     if (!this.objVao) {
       this.objVao = gl.createVertexArray();
@@ -124,7 +131,7 @@ export class Renderer {
     return { w, h };
   }
 
-  draw(cam: Camera): void {
+  draw(cam: Camera, blinkOn = true): void {
     const gl = this.gl,
       { w, h } = this.resize();
     gl.viewport(0, 0, w, h);
@@ -144,7 +151,11 @@ export class Renderer {
     gl.drawElements(gl.TRIANGLES, this.indexCount, gl.UNSIGNED_INT, 0);
     if (this.objVao && this.objCount) {
       gl.bindVertexArray(this.objVao);
-      gl.drawArrays(gl.TRIANGLES, 0, this.objCount);
+      gl.drawArrays(
+        gl.TRIANGLES,
+        0,
+        blinkOn || this.blinkFrom === null ? this.objCount : this.blinkFrom,
+      );
     }
     gl.bindVertexArray(null);
   }

@@ -245,3 +245,51 @@ test('lifts need power and cannons need water, with a popup', async ({ page }) =
     'No water here',
   );
 });
+
+test('a water pipe can be extended with Edit route', async ({ page }) => {
+  await page.goto('/');
+  await newResort(page);
+  await page.getByRole('button', { name: /Start building/ }).click();
+  const box = (await page.locator('canvas').first().boundingBox())!;
+  const x = box.x + box.width / 2,
+    y = box.y + box.height / 2 + 60;
+  await supply(page, 'Reservoir', x, y);
+  await page.getByRole('radio', { name: /Water pipe/ }).click();
+  await page.mouse.click(x, y);
+  await page.mouse.click(x + 60, y);
+  await page.keyboard.press('Enter');
+  await page.getByRole('button', { name: 'Inspect', exact: true }).click();
+  await page.mouse.click(x + 59, y); // lines are thin: click right next to a vertex we clicked
+  await page.getByRole('button', { name: 'Edit route' }).click();
+  await expect(page.getByText('Editing route')).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Route draft' })).toContainText('2 points');
+  await page.mouse.click(x + 120, y);
+  await expect(page.getByRole('group', { name: 'Route draft' })).toContainText('3 points');
+  await page.getByRole('button', { name: 'Finish' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'updated' })).toBeVisible();
+});
+
+test('a resort plan can be imported on the list page', async ({ page }) => {
+  await page.goto('/');
+  await newResort(page);
+  await page.getByRole('button', { name: /Start building/ }).click();
+  await page.getByRole('button', { name: /My resorts/ }).click();
+  const json = await page.evaluate(() => {
+    const k = Object.keys(localStorage).find((x) => x.startsWith('alpine-architect-resort:'))!;
+    return localStorage.getItem(k)!;
+  });
+  const input = page.getByLabel('Import ski resort');
+  await input.setInputFiles({
+    name: 'plan.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(json),
+  });
+  await expect(page.getByRole('button', { name: 'Open' })).toHaveCount(2);
+  await input.setInputFiles({
+    name: 'bad.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from('{nope'),
+  });
+  await expect(page.getByRole('alert')).toContainText('save file');
+  await expect(page.getByRole('button', { name: 'Open' })).toHaveCount(2);
+});

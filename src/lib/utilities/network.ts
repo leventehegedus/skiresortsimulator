@@ -1,5 +1,5 @@
 import { CONFIG } from '../config';
-import { distToPath } from '../geometry';
+import { closestOnPath, distToPath } from '../geometry';
 import { utilityLineCost } from '../build/costs';
 import { routeLengthKm } from '../build/piste';
 import type {
@@ -65,6 +65,36 @@ export const serviceWorks = (w: UtilityWorld, s: Service): boolean =>
   (!CONFIG.waterServices.includes(s.kind) || serviceConnected(w, s, 'water'));
 export const cannonHasUtilities = (w: UtilityWorld, c: Cannon): boolean =>
   cannonConnected(w, c, 'water') && cannonConnected(w, c, 'power');
+
+export interface Junction {
+  kind: UtilityKind;
+  /** Where the pole stands: on the parent line. */
+  pole: Point;
+  /** Start of the branch line that connects to the pole. */
+  branch: Point;
+}
+/** Lines that start on another line (not at a source) branch off it at a pole. */
+export function junctions(w: UtilityWorld): Junction[] {
+  const out: Junction[] = [];
+  for (const l of w.lines) {
+    const start = l.points[0]!;
+    const fromSource = w.sources.some((s) => s.kind === l.kind && d2(start, s) < sourceReach(s));
+    if (fromSource) continue;
+    let parent: UtilityLine | null = null,
+      bd = Infinity;
+    for (const o of w.lines) {
+      if (o.id === l.id || o.kind !== l.kind) continue;
+      const d = distToPath(start, o.points);
+      if (d <= R.lineStart && d < bd) {
+        bd = d;
+        parent = o;
+      }
+    }
+    if (parent)
+      out.push({ kind: l.kind, pole: closestOnPath(start, parent.points), branch: start });
+  }
+  return out;
+}
 
 export interface UtilityBalance {
   water: number;
@@ -169,7 +199,13 @@ export function planLine(w: UtilityWorld, kind: UtilityKind, pts: Point[]): Line
     return { ok: false, reason: `A line needs 2 to ${CONFIG.utilityLine.maxPoints} points.` };
   const sourceId = findSource(w, kind, pts[0]!);
   if (sourceId === null)
-    return { ok: false, reason: `Start the ${kind} line next to a ${kind} source or line.` };
+    return {
+      ok: false,
+      reason:
+        kind === 'water'
+          ? 'No water source here. A water pipe must start close to a reservoir or an existing water pipe. Build a reservoir first.'
+          : 'No power source here. A power line must start close to a substation, power plant or an existing power line. Build a substation first.',
+    };
   const lengthKm = routeLengthKm(pts);
   return { ok: true, sourceId, lengthKm, cost: utilityLineCost(kind, lengthKm) };
 }

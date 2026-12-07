@@ -2,6 +2,7 @@ import { DIFFICULTY_COLORS, SERVICE_COLORS } from '@/content/labels';
 import { routeSteps } from '@/lib/build/piste';
 import type { Ref } from '@/lib/build/select';
 import { CONFIG } from '@/lib/config';
+import { junctions } from '@/lib/utilities/network';
 import type { GameState, Point } from '@/lib/types';
 import { Geo, rgb, type RGB } from './geo';
 import type { V3 } from './math';
@@ -16,6 +17,7 @@ const LIFT_COL = rgb('#2f3b46'),
   STATION = rgb('#d9e2e8');
 const WATER_COL = rgb('#3f9fd0'),
   POWER_COL = rgb('#e0b040');
+const POLE = rgb('#6b4f3a');
 const SNOW_COL = rgb('#eaf6fb'),
   CANNON_COL = rgb('#4a9fbf');
 
@@ -38,7 +40,7 @@ export function buildObjects(
   const toScene = (r: number) => (r / CONFIG.world.width) * CONFIG.render.sceneX;
   const isSel = (type: Ref['type'], id: number) => selected?.type === type && selected.id === id;
 
-  for (const p of game.pistes) {
+  const drawPiste = (p: (typeof game.pistes)[number]) => {
     const steps = routeSteps(p.points);
     // Crowding layer: the whole network is tinted by yesterday's crowding; difficulty layer draws pistes wider.
     const crowd = rgb(
@@ -54,11 +56,9 @@ export function buildObjects(
           : rgb(DIFFICULTY_COLORS[p.segments[i]?.difficulty ?? p.rating]),
       ),
     );
-    if (isSel('piste', p.id)) g.ribbon(follow(p.points, 0.22), 1.3, SEL);
-  }
-  for (const l of game.lifts) {
+  };
+  const drawLift = (l: (typeof game.lifts)[number]) => {
     const pts = l.points.map((p) => at(p, 0.4));
-    if (isSel('lift', l.id)) g.ribbon(follow(l.points, 0.3), 1.2, SEL);
     g.ribbon(pts, 0.18, LIFT_COL);
     // Towers every ~12% of the path, stations at both ends.
     const path = follow(l.points, 0);
@@ -73,7 +73,9 @@ export function buildObjects(
       g.box([e[0], e[1] + 0.5, e[2]], [1.6, 1, 1.1], STATION);
       g.box([e[0], e[1] + 1.08, e[2]], [1.9, 0.16, 1.4], TOWER); // roof
     }
-  }
+  };
+  for (const p of game.pistes) if (!isSel('piste', p.id)) drawPiste(p);
+  for (const l of game.lifts) if (!isSel('lift', l.id)) drawLift(l);
   for (const c of game.cannons) {
     const p = at(c, 0);
     g.cylinder(p, 0.9, 0.22, 0.14, CANNON_COL, 8);
@@ -94,6 +96,16 @@ export function buildObjects(
       (layer === 'water' && l.kind === 'water') || (layer === 'power' && l.kind === 'power');
     g.ribbon(follow(l.points, 0.2), hot ? 0.8 : 0.35, col);
     if (isSel('line', l.id)) g.ribbon(follow(l.points, 0.16), 1, SEL);
+  }
+  // Power poles where a line branches off another: the branch connects to the pole.
+  for (const j of junctions(game)) {
+    if (j.kind !== 'power') continue;
+    const p = at(j.pole, 0);
+    g.cylinder(p, 2.4, 0.16, 0.1, POLE, 6);
+    g.box([p[0], p[1] + 2.3, p[2]], [1.1, 0.1, 0.16], POLE); // cross-arm
+    const top: V3 = [p[0], p[1] + 2.3, p[2]];
+    const b = at(j.branch, 0.2);
+    g.ribbon([top, b], 0.3, POWER_COL);
   }
   for (const s of game.sources) {
     const p = at(s, 0);
@@ -118,6 +130,11 @@ export function buildObjects(
     if (draft.length > 1) g.ribbon(follow(draft, 0.3), 0.7, DRAFT);
     draft.forEach((p) => g.cylinder(at(p, 0), 1.1, 0.28, 0.28, DRAFT, 8));
   }
+  // The selected piste or lift keeps its own colours and blinks (the renderer toggles this part).
+  g.markBlink();
+  for (const p of game.pistes) if (isSel('piste', p.id)) drawPiste(p);
+  for (const l of game.lifts) if (isSel('lift', l.id)) drawLift(l);
+  if (g.blinkFrom === g.count) g.blinkFrom = null;
   return g;
 }
 

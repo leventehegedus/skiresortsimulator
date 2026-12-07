@@ -10,6 +10,7 @@ export const COPY = {
     subtitle: 'Your ski resorts',
     empty: 'No resorts yet. Create your first one.',
     create: 'New ski resort',
+    import: 'Import ski resort',
     open: 'Open',
     delete: 'Delete',
     day: 'Day',
@@ -123,6 +124,7 @@ export const COPY = {
   toast: {
     noFunds: 'Not enough funds, even with the recovery credit.',
     built: (name: string, cost: string) => `${name} constructed · ${cost}`,
+    updated: (name: string) => `${name} updated.`,
     removed: (name: string) => `${name} removed. No construction refund.`,
     credit: (amount: string) => `Recovery credit drawn: ${amount}`,
     needPoints: 'Add at least 2 points first.',
@@ -262,8 +264,14 @@ export const COPY = {
     none: 'Nothing selected. Use Inspect and click an object.',
     rename: 'Name',
     demolish: 'Demolish',
+    editRoute: 'Edit route',
     demolishNote: 'Demolishing gives no refund.',
     offline: 'Offline: needs a power connection',
   },
-  draft: { undo: 'Undo point', finish: 'Finish', cancel: 'Cancel' },
+  draft: {
+    editing: 'Editing route: undo trims it, click adds points.',
+    undo: 'Undo point',
+    finish: 'Finish',
+    cancel: 'Cancel',
+  },
 } as const;

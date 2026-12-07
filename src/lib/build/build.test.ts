@@ -6,7 +6,7 @@ import { classify, effectiveGradient, pisteCost, rateRoute, overallRating } from
 import { validateRoute } from './placement';
 import { buildHeightField } from '../terrain/elevation';
 import { MAPS } from '@/content/maps';
-import { buildCannon, buildLift, buildPiste } from './actions';
+import { buildCannon, buildLift, buildLine, buildPiste, editLine } from './actions';
 import { starterResort } from '../sim/scenario';
 import type { HeightField } from '../terrain/elevation';
 
@@ -77,5 +77,29 @@ describe('power and water requirements', () => {
     const c = buildCannon(s, 'fan', far);
     expect(c.ok).toBe(false);
     if (!c.ok) expect(c.reason).toMatch(/No water/);
+  });
+});
+
+describe('editing a utility line', () => {
+  const s0 = starterResort();
+  const src = s0.sources.find((x) => x.kind === 'water')!;
+  const a = { x: src.x + 10, y: src.y },
+    b = { x: src.x + 60, y: src.y },
+    c = { x: src.x + 110, y: src.y };
+  test('extends a line, keeps id and name, and refuses a route that loses its source', () => {
+    const built = buildLine(s0, 'water', [a, b]);
+    if (!built.ok) throw new Error(built.reason);
+    const line = built.state.lines.at(-1)!;
+    const ext = editLine(built.state, line.id, [a, b, c]);
+    if (!ext.ok) throw new Error(ext.reason);
+    const after = ext.state.lines.find((l) => l.id === line.id)!;
+    expect(after.points).toHaveLength(3);
+    expect(after.name).toBe(line.name);
+    expect(after.lengthKm).toBeGreaterThan(line.lengthKm);
+    const bad = editLine(built.state, line.id, [
+      { x: 10, y: 10 },
+      { x: 60, y: 10 },
+    ]);
+    expect(bad.ok).toBe(false);
   });
 });

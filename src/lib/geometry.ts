@@ -7,6 +7,26 @@ export function distToSegment(p: Point, a: Point, b: Point): number {
   const t = den ? Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / den)) : 0;
   return Math.hypot(p.x - (a.x + dx * t), p.y - (a.y + dy * t));
 }
+/** Nearest point on a polyline to p. */
+export function closestOnPath(p: Point, pts: Point[]): Point {
+  let best = pts[0]!,
+    bd = Infinity;
+  for (let i = 1; i < pts.length; i++) {
+    const a = pts[i - 1]!,
+      b = pts[i]!,
+      dx = b.x - a.x,
+      dy = b.y - a.y,
+      den = dx * dx + dy * dy;
+    const t = den ? Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / den)) : 0;
+    const q = { x: a.x + dx * t, y: a.y + dy * t };
+    const d = Math.hypot(p.x - q.x, p.y - q.y);
+    if (d < bd) {
+      bd = d;
+      best = q;
+    }
+  }
+  return best;
+}
 export function distToPath(p: Point, pts: Point[]): number {
   if (pts.length === 1) return Math.hypot(p.x - pts[0]!.x, p.y - pts[0]!.y);
   let best = Infinity;

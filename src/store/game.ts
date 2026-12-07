@@ -8,6 +8,7 @@ import {
   buildPiste,
   buildService,
   buildSource,
+  editLine,
   NO_POWER,
   demolish,
   type ObjectKind,
@@ -73,6 +74,8 @@ interface Store {
   screen: 'home' | 'select' | 'game';
   resortId: string | null;
   pendingDelete: Ref | null;
+  /** Id of the line whose route is being edited. */
+  editing: number | null;
   notice: { title: string; text: string } | null;
   pickedMap: MapId;
   game: GameState | null;
@@ -104,6 +107,7 @@ interface Store {
   click: (p: Point) => void;
   undoPoint: () => void;
   cancelDraft: () => void;
+  editSelectedLine: () => void;
   finishDraft: () => void;
   select: (r: Ref | null) => void;
   confirmDelete: () => void;
@@ -171,6 +175,7 @@ export const useGame = create<Store>((set, get) => {
     screen: 'home',
     resortId: null,
     pendingDelete: null,
+    editing: null,
     notice: null,
     pickedMap: 'hochgrat',
     game: null,
@@ -213,12 +218,29 @@ export const useGame = create<Store>((set, get) => {
       persist(game);
     },
     setTool: (tool) =>
-      set({ tool, draft: [], selected: tool === 'select' ? get().selected : null }),
+      set({
+        tool,
+        draft: [],
+        editing: null,
+        selected: tool === 'select' ? get().selected : null,
+      }),
     setKind: (patch) => set(patch),
     say: (text) => set({ toast: { id: ++toastSeq, text } }),
     select: (selected) => set({ selected }),
     undoPoint: () => set({ draft: get().draft.slice(0, -1) }),
-    cancelDraft: () => set({ draft: [] }),
+    cancelDraft: () => set({ draft: [], editing: null }),
+    // Loads the selected pipe or line into the route tool; undo trims it, clicks extend it.
+    editSelectedLine: () => {
+      const { game, selected } = get();
+      const line = selected?.type === 'line' ? game?.lines.find((l) => l.id === selected.id) : null;
+      if (!line) return;
+      set({
+        tool: line.kind === 'water' ? 'waterLine' : 'powerLine',
+        draft: line.points,
+        editing: line.id,
+        selected: null,
+      });
+    },
     setModal: (modal) => set({ modal }),
     setLayer: (layer) => set({ layer }),
 
@@ -284,6 +306,24 @@ export const useGame = create<Store>((set, get) => {
         else commit(r, 'piste', name);
       } else if (tool === 'waterLine' || tool === 'powerLine') {
         const kind = tool === 'waterLine' ? 'water' : 'power';
+        const editing = get().editing;
+        if (editing !== null) {
+          const r = editLine(game, editing, draft);
+          if (!r.ok) get().warn(COPY.notice.lineTitle, r.reason);
+          else {
+            set({
+              game: r.state,
+              draft: [],
+              editing: null,
+              selected: { type: 'line', id: editing },
+            });
+            persist(r.state);
+            get().say(
+              COPY.toast.updated(get().game!.lines.find((l) => l.id === editing)?.name ?? 'Line'),
+            );
+          }
+          return;
+        }
         commit(
           buildLine(game, kind, draft),
           'line',

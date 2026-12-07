@@ -23,6 +23,8 @@ import { weatherLabel } from '@/lib/sim/weather';
 import { getMesh, getTerrain, layerStyle } from '@/store/terrain';
 import { useGame } from '@/store/game';
 
+const BLINK_MS = 450;
+
 interface Cursor {
   x: number;
   y: number;
@@ -79,23 +81,29 @@ export function GameView() {
     renderer.setTerrain(
       getMesh(useGame.getState().game!.mapId, layerStyle(useGame.getState().layer)),
     );
-    renderer.setObjects(
-      buildObjects(
-        useGame.getState().game!,
-        useGame.getState().draft,
-        useGame.getState().selected,
-        terrain.mesh.heightAt,
-        useGame.getState().layer,
-      ).vertices,
+    const geo = buildObjects(
+      useGame.getState().game!,
+      useGame.getState().draft,
+      useGame.getState().selected,
+      terrain.mesh.heightAt,
+      useGame.getState().layer,
     );
+    renderer.setObjects(geo.vertices, geo.blinkFrom);
     const ctx = ovRef.current!.getContext('2d')!;
     let raf = 0;
+    let lastOn = true;
     const frame = () => {
       raf = requestAnimationFrame(frame);
+      // The selected piste or lift blinks: redraw whenever the on/off phase flips.
+      const on = !renderer.blinks || Math.floor(performance.now() / BLINK_MS) % 2 === 0;
+      if (on !== lastOn) {
+        lastOn = on;
+        dirty.current = true;
+      }
       if (!dirty.current) return;
       dirty.current = false;
       const { w, h } = renderer.resize();
-      renderer.draw(camRef.current);
+      renderer.draw(camRef.current, on);
       const ov = ovRef.current!;
       if (ov.width !== w || ov.height !== h) {
         ov.width = w;
@@ -118,9 +126,8 @@ export function GameView() {
   }, [terrain, map]);
 
   useEffect(() => {
-    rendererRef.current?.setObjects(
-      buildObjects(game, draft, selected, terrain.mesh.heightAt, layer).vertices,
-    );
+    const geo = buildObjects(game, draft, selected, terrain.mesh.heightAt, layer);
+    rendererRef.current?.setObjects(geo.vertices, geo.blinkFrom);
     dirty.current = true;
   }, [game, draft, selected, terrain, layer]);
 

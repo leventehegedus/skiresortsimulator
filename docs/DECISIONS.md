@@ -56,3 +56,10 @@ The Finance modal has a "Construction costs" table (`src/lib/sim/construction.ts
 ## Naming utilities
 
 Water pipes, power lines and utility sources can be renamed in the Inspector like pistes and lifts. `UtilityLine.name` is optional in the type and the save schema (no version bump); new lines are named "Water pipe 1", "Power line 2" and so on, older ones show the generic name until renamed.
+
+## Editing lines, blinking selection, poles, import
+
+- **Edit route** (water pipes and power lines): Inspector button loads the line into the route tool; undo trims it, clicks extend it, Finish replaces it (`editLine`, same id and name; only a price increase is charged; the new start must still reach a source). Other lines that were fed through it keep their stored source.
+- **Selection:** a selected piste or lift keeps its own colours and blinks (450 ms) instead of turning yellow. The selected object's geometry is last in the buffer and the renderer skips it on the off phase.
+- **Poles:** where a power line starts on another power line, a pole stands on the parent line and a short wire connects the branch to it (`junctions()` in `lib/utilities`, render only).
+- **Import** lives on the resort list page ("Import ski resort"), adds the plan as a new saved resort and shows an inline error for invalid files. The in-game Resort modal no longer has Import.

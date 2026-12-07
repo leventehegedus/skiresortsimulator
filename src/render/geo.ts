@@ -8,6 +8,11 @@ export const rgb = (hex: string): RGB =>
 /** Non-indexed triangle soup in the renderer's vertex format: position, normal, colour. */
 export class Geo {
   private data: number[] = [];
+  /** Vertex index where geometry that should blink starts (everything after it), or null. */
+  blinkFrom: number | null = null;
+  markBlink(): void {
+    this.blinkFrom = this.count;
+  }
   get vertices(): Float32Array {
     return new Float32Array(this.data);
   }

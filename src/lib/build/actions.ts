@@ -158,6 +158,22 @@ export function buildLine(s: GameState, kind: UtilityKind, pts: Point[], name?: 
   return { ok: true, state: { ...paid, lines: [...s.lines, line], nextId: s.nextId + 1 } };
 }
 
+/**
+ * Replaces the route of an existing water pipe or power line. The new route is planned as if the
+ * line did not exist; only an increase in price is charged.
+ */
+export function editLine(s: GameState, id: number, pts: Point[]): Result {
+  const old = s.lines.find((l) => l.id === id);
+  if (!old) return fail('That line no longer exists.');
+  const plan = planLine({ ...s, lines: s.lines.filter((l) => l.id !== id) }, old.kind, pts);
+  if (!plan.ok) return fail(plan.reason);
+  const cost = price(plan.cost);
+  const paid = pay(s, Math.max(0, cost - old.cost));
+  if (!paid) return fail(NOPAY);
+  const line = { ...old, points: pts, lengthKm: plan.lengthKm, cost, sourceId: plan.sourceId };
+  return { ok: true, state: { ...paid, lines: s.lines.map((l) => (l.id === id ? line : l)) } };
+}
+
 export type ObjectKind = 'piste' | 'lift' | 'cannon' | 'service' | 'park' | 'source' | 'line';
 /** Demolish without refund. Removing a source removes its lines; built-in sources stay. */
 export function demolish(s: GameState, type: ObjectKind, id: number): Result {
