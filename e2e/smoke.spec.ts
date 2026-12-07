@@ -31,3 +31,25 @@ test('choose a mountain, build a lift and a piste, demolish', async ({ page }) =
   await expect(infra).toContainText('Pistes0');
   expect(errors).toEqual([]);
 });
+
+test('cannons build, locked services refuse, Esc and Delete work', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: /Start building resort/ }).click();
+  const box = (await page.locator('canvas').first().boundingBox())!;
+  const cx = box.x + box.width / 2,
+    cy = box.y + box.height / 2;
+
+  await page.getByRole('button', { name: 'Snow', exact: true }).click();
+  await page.mouse.click(cx, cy + 60);
+  await expect(page.getByRole('status').filter({ hasText: 'constructed' })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Services', exact: true }).click();
+  await page.mouse.click(cx + 40, cy + 60);
+  await expect(page.getByRole('status').filter({ hasText: 'Unlock this facility' })).toBeVisible();
+
+  await page.keyboard.press('Escape'); // leaves the build tool
+  await page.getByRole('button', { name: 'Inspect', exact: true }).click();
+  await page.mouse.click(cx, cy + 60);
+  await page.keyboard.press('Delete');
+  await expect(page.getByLabel('Resort intelligence')).toContainText('Snow cannons0');
+});
