@@ -63,3 +63,48 @@ export function evaluateMilestones(s: GameState): { state: GameState; newly: str
     newly: newly.map((m) => m.id),
   };
 }
+
+export interface Progress {
+  current: number;
+  target: number;
+  unit: string;
+}
+const bool = (v: boolean): Progress => ({ current: v ? 1 : 0, target: 1, unit: '' });
+/** Progress toward every milestone, so each one can show text and a bar. */
+export function milestoneProgress(id: string, s: GameState): Progress {
+  const km = pisteKm(s);
+  const powered = s.services.filter((x) => serviceConnected(s as UtilityWorld, x, 'power')).length;
+  const cap = (cur: number, target: number, unit: string): Progress => ({
+    current: Math.min(cur, target),
+    target,
+    unit,
+  });
+  switch (id) {
+    case 'three_km':
+      return cap(km, M.threeKm / 1000, 'km');
+    case 'five_km':
+      return cap(km, M.fiveKm / 1000, 'km');
+    case 'three_lifts':
+      return cap(s.lifts.length, M.lifts, 'lifts');
+    case 'coverage':
+      return cap(snowCoverage(s), M.coverage, '%');
+    case 'visitors':
+      return cap(s.totalVisitors, M.visitors, 'guests');
+    case 'twenty_k_visitors':
+      return cap(s.totalVisitors, M.bigVisitors, 'guests');
+    case 'high_satisfaction':
+      return cap(s.satStreak, M.satDays, 'days');
+    case 'three_profit_days':
+      return cap(s.profitStreak, M.profitDays, 'days');
+    case 'profit':
+      return cap(Math.max(0, s.lifetimeProfit), M.profit, '€');
+    case 'bus_service':
+      return cap(s.bus.operatingDays, M.busDays, 'days');
+    case 'power_network':
+      return cap(powered, M.powered, 'facilities');
+    case 'water_network':
+      return cap(s.cannons.filter((c) => cannonHasUtilities(s, c)).length, M.cannons, 'cannons');
+    default:
+      return bool(milestoneDone(id, s));
+  }
+}

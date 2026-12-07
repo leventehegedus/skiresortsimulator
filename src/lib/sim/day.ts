@@ -14,7 +14,7 @@ import type { DayResult, GameState, Weather } from '../types';
 import { drawAuto, repay } from './credit';
 import { computeDemand, type DemandInput } from './demand';
 import { computeCosts, computeRevenue, type FinanceInput } from './finance';
-import { applyPenalties, baseSatisfaction } from './satisfaction';
+import { applyPenalties, baseSatisfaction, satisfactionTerms } from './satisfaction';
 import { nextCondition, nextSnow, rollWeather } from './weather';
 
 export interface Outcome {
@@ -202,4 +202,23 @@ export function stepDay(
   };
   const m = evaluateMilestones(next);
   return { state: m.state, result, newMilestones: m.newly, weather };
+}
+
+/** Factors behind today's satisfaction, as signed contributions, for the current weather. */
+export function satisfactionBreakdown(s: GameState): { id: string; value: number }[] {
+  const sn = snapshot(s);
+  const o = dayOutcome(s, s.weather, s.satisfaction);
+  return satisfactionTerms({
+    anyServiceWorks: sn.workingServices.length > 0,
+    serviceBoost: sn.workingServices.reduce((a, x) => a + CONFIG.services[x.kind].boost, 0),
+    servicesBudget: s.budgets.services,
+    snowCm: s.snowCm,
+    hasSafety: s.unlocked.includes('mountain_safety'),
+    staffBudget: s.budgets.staff,
+    pisteBudget: s.budgets.piste,
+    snowBudget: s.budgets.snow,
+    queueMin: o.queueMin,
+    crowding: o.crowding,
+    temp: s.weather.temp,
+  });
 }
