@@ -2,7 +2,7 @@ import { getMap } from '@/content/mapLookup';
 import { COPY } from '@/content/copy';
 import { CONFIG } from '@/lib/config';
 import { money } from '@/lib/format';
-import { seasonLabel } from '@/lib/sim/weather';
+import { formatDate, formatHour, operation } from '@/lib/sim/clock';
 import { useGame } from '@/store/game';
 
 const Stat = ({ label, value }: { label: string; value: string }) => (
@@ -18,6 +18,8 @@ export function TopBar() {
   const { game: g, running, speed, toggleRun, setSpeed, setModal, goHome } = useGame();
   if (!g) return null;
   const map = getMap(g.mapId)!;
+  const op = operation(g);
+  const statusText = op.open ? COPY.hud.open : COPY.hud.closed[op.reason ?? 'hours'];
   const pisteKm = g.pistes.reduce((a, p) => a + p.lengthKm, 0);
   return (
     <header className="flex h-14 shrink-0 items-center gap-3 overflow-x-auto text-xs border-b border-ink/20 bg-panel px-4">
@@ -46,7 +48,11 @@ export function TopBar() {
           <div className="h-full rounded-full bg-green" style={{ width: `${g.satisfaction}%` }} />
         </div>
       </div>
-      <Stat label={COPY.hud.day} value={`${g.day} · ${seasonLabel(g.day)}`} />
+      <Stat
+        label={`${COPY.hud.day} ${g.day}`}
+        value={`${formatDate(g.day)} · ${formatHour(g.hour)}`}
+      />
+      <Stat label={COPY.hud.lifts_status} value={statusText} />
       <Stat label={COPY.hud.funds} value={money(g.funds)} />
       <Stat label={COPY.hud.pisteKm} value={`${pisteKm.toFixed(1)} km`} />
       <Stat label={COPY.hud.lifts} value={String(g.lifts.length)} />

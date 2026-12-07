@@ -6,6 +6,9 @@ import { elevationAt } from '@/lib/terrain/elevation';
 import { cannonHasUtilities, liftUnpoweredEnds, serviceWorks } from '@/lib/utilities/network';
 import type { V3 } from '@/render/math';
 import { snowDepthAt } from '@/lib/progress/snow';
+import { CONFIG } from '@/lib/config';
+import { buildAnimated, type Motion } from '@/render/animate';
+import { daylight, operation } from '@/lib/sim/clock';
 import { buildObjects } from '@/render/objects';
 import { buildTrees } from '@/render/trees';
 import { drawOverlay } from '@/render/overlay';
@@ -95,8 +98,31 @@ export function GameView() {
     const ctx = ovRef.current!.getContext('2d')!;
     let raf = 0;
     let lastOn = true;
+    // Chairs and skiers move only while the simulation runs and the resort is open.
+    const motion: Motion = { chair: 0, skier: 0 };
+    let lastT = performance.now(),
+      lastDark = -1,
+      lastOpen = false;
     const frame = () => {
       raf = requestAnimationFrame(frame);
+      const now = performance.now(),
+        dt = Math.min(0.1, (now - lastT) / 1000);
+      lastT = now;
+      const st = useGame.getState(),
+        gm = st.game!;
+      const op = operation(gm);
+      const dark = 1 - daylight(gm.day, gm.hour);
+      const moving = st.running && op.open;
+      if (moving) {
+        motion.chair = (motion.chair + dt * st.speed * CONFIG.anim.chairSpeed) % 1;
+        motion.skier = (motion.skier + dt * st.speed * CONFIG.anim.skierSpeed) % 1;
+        dirty.current = true;
+      }
+      if (Math.abs(dark - lastDark) > 0.01 || op.open !== lastOpen) {
+        lastDark = dark;
+        lastOpen = op.open;
+        dirty.current = true;
+      }
       // The selected piste or lift blinks: redraw whenever the on/off phase flips.
       const on = !renderer.blinks || Math.floor(performance.now() / BLINK_MS) % 2 === 0;
       if (on !== lastOn) {
@@ -106,7 +132,8 @@ export function GameView() {
       if (!dirty.current) return;
       dirty.current = false;
       const { w, h } = renderer.resize();
-      renderer.draw(camRef.current, on);
+      renderer.setAnimated(buildAnimated(gm, terrain.mesh.heightAt, motion, op.open).vertices);
+      renderer.draw(camRef.current, on, dark);
       const ov = ovRef.current!;
       if (ov.width !== w || ov.height !== h) {
         ov.width = w;

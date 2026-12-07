@@ -6,6 +6,7 @@ import { distToPath } from '@/lib/geometry';
 import { junctions } from '@/lib/utilities/network';
 import type { GameState, Point } from '@/lib/types';
 import { Geo, rgb, type RGB } from './geo';
+import { cableSide, liftCable, TOWER_H, towerTop } from './liftGeometry';
 import type { V3 } from './math';
 import { mapToScene } from './picking';
 import type { Layer } from '@/store/game';
@@ -40,10 +41,7 @@ const FENCE = {
 const ARROW = rgb('#ffd400'),
   PICKED = rgb('#ff2d2d');
 const K = CONFIG.render.objectScale;
-const STATION_H = 1.25 * K,
-  TOWER_H = 1.5 * K,
-  CABLE_GAP = 0.3 * K,
-  CABLE_W = 0.07 * K;
+const CABLE_W = 0.07 * K;
 const SNOW_COL = rgb('#eaf6fb'),
   CANNON_COL = rgb('#4a9fbf');
 
@@ -130,47 +128,10 @@ export function buildObjects(
     const path = l.points.map((p) => at(p, 0));
     const n = path.length;
     const idx = path.map((_, i) => i);
-    const top = (i: number): V3 => [
-      path[i]![0],
-      path[i]![1] + (i === 0 || i === n - 1 ? STATION_H : TOWER_H),
-      path[i]![2],
-    ];
-    const side = (i: number): V3 => {
-      const a = path[Math.max(0, i - 1)]!,
-        b = path[Math.min(n - 1, i + 1)]!;
-      const dx = b[0] - a[0],
-        dz = b[2] - a[2],
-        len = Math.hypot(dx, dz) || 1;
-      return [(-dz / len) * CABLE_GAP, 0, (dx / len) * CABLE_GAP];
-    };
-    const cable = (sign: 1 | -1): V3[] => {
-      const pts: V3[] = [];
-      idx.forEach((i, k) => {
-        const t = top(i),
-          s = side(i);
-        const here: V3 = [t[0] + s[0] * sign, t[1], t[2] + s[2] * sign];
-        if (k > 0) {
-          // The cable sags a little between towers.
-          const prev = pts[pts.length - 1]!;
-          const span = Math.hypot(here[0] - prev[0], here[2] - prev[2]);
-          const steps = Math.max(4, Math.ceil(span / (4 * K)));
-          for (let m = 1; m < steps; m++) {
-            const u = m / steps;
-            pts.push([
-              prev[0] + (here[0] - prev[0]) * u,
-              prev[1] + (here[1] - prev[1]) * u - span * CONFIG.liftSpan.sagFrac * 4 * u * (1 - u),
-              prev[2] + (here[2] - prev[2]) * u,
-            ]);
-          }
-        }
-        pts.push(here);
-      });
-      return pts;
-    };
-    const cableA = cable(1),
-      cableB = cable(-1);
-    g.ribbon(cableA, CABLE_W, LIFT_COL);
-    g.ribbon(cableB, CABLE_W, LIFT_COL);
+    const top = (i: number) => towerTop(path, i);
+    const side = (i: number) => cableSide(path, i);
+    g.ribbon(liftCable(path, 1), CABLE_W, LIFT_COL);
+    g.ribbon(liftCable(path, -1), CABLE_W, LIFT_COL);
     // Towers carry a cross-arm that both cables are fixed to.
     idx.slice(1, -1).forEach((i) => {
       const p = path[i]!;
@@ -186,27 +147,7 @@ export function buildObjects(
         TOWER,
       );
     });
-    // Chairs hang from the cables, evenly spaced.
-    const car = rgb(l.kind.toLowerCase().includes('gondola') ? '#2f6fa8' : '#d9822b');
-    for (const line of [cableA, cableB]) {
-      for (let i = 1; i < line.length; i++) {
-        const a = line[i - 1]!,
-          b = line[i]!;
-        const cars = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[2] - a[2]) / (0.5 * K * 4)));
-        for (let c = 0; c < cars; c++) {
-          const u = (c + 0.5) / cars;
-          g.box(
-            [
-              a[0] + (b[0] - a[0]) * u,
-              a[1] + (b[1] - a[1]) * u - 0.16 * K,
-              a[2] + (b[2] - a[2]) * u,
-            ],
-            [0.2 * K, 0.16 * K, 0.12 * K],
-            car,
-          );
-        }
-      }
-    }
+    // Chairs are animated (see animate.ts).
     for (const e of [path[0]!, path[n - 1]!]) {
       g.box([e[0], e[1] + 0.5 * K, e[2]], [1.6 * K, K, 1.1 * K], STATION);
       g.box([e[0], e[1] + 1.08 * K, e[2]], [1.9 * K, 0.16 * K, 1.4 * K], TOWER); // roof

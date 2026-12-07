@@ -121,9 +121,19 @@ export interface DayResult {
   temp: number;
 }
 
+export interface OpeningHours {
+  /** Hour of day (0-24) the lifts open. */
+  open: number;
+  /** Closing hour, or null to close one hour before sunset. */
+  close: number | null;
+}
+
 export interface GameState {
   mapId: MapId;
   day: number;
+  /** Time of day, 0 <= hour < 24. */
+  hour: number;
+  hours: OpeningHours;
   funds: number;
   creditDrawn: number;
   satisfaction: number;

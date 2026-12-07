@@ -48,13 +48,10 @@ export function Shell() {
     window.addEventListener('wheel', stop, { passive: false });
     return () => window.removeEventListener('wheel', stop);
   }, []);
-  // 1x = 5 s per day; 2x and 4x shorten the interval.
+  // 1x = one simulated hour per second; the clock advances in small steps.
   useEffect(() => {
     if (!running) return;
-    const id = setInterval(
-      () => useGame.getState().tick(),
-      (CONFIG.speeds.secondsPerDay * 1000) / speed,
-    );
+    const id = setInterval(() => useGame.getState().tick(), CONFIG.speeds.tickMs);
     return () => clearInterval(id);
   }, [running, speed]);
   return (

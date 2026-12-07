@@ -12,6 +12,7 @@ import { eventActiveOn } from '../progress/events';
 import { evaluateMilestones } from '../progress/milestones';
 import type { DayResult, GameState, Weather } from '../types';
 import { drawAuto, repay } from './credit';
+import { conditionsProblem, hoursFactor } from './clock';
 import { computeDemand, type DemandInput } from './demand';
 import { computeCosts, computeRevenue, type FinanceInput } from './finance';
 import { applyPenalties, baseSatisfaction, satisfactionTerms } from './satisfaction';
@@ -48,6 +49,7 @@ export function dayOutcome(
   weather: Weather,
   satisfaction: number,
   day = s.day,
+  closed = false,
 ): Outcome {
   const sn = snapshot(s);
   const active = s.events.filter((e) => eventActiveOn(e, day));
@@ -77,7 +79,18 @@ export function dayOutcome(
     busInterval: s.bus.interval,
     eventAttraction: active.reduce((a, e) => a + CONFIG.eventTypes[e.kind].attraction, 0),
   };
-  const d = computeDemand(input);
+  const d0 = computeDemand(input);
+  // Closed (no snow, too warm, too windy) means no guests; opening hours scale the guest numbers.
+  const f = closed ? 0 : hoursFactor({ day, hours: s.hours });
+  const d =
+    f === 1
+      ? d0
+      : {
+          ...d0,
+          visitors: Math.round(d0.visitors * f),
+          queueMin: d0.queueMin * f,
+          crowding: d0.crowding * f,
+        };
   const fin: FinanceInput = {
     visitors: d.visitors,
     capacity: d.capacity,
@@ -136,7 +149,8 @@ export function stepDay(
   const condition = nextCondition(s.condition, s.budgets.piste, s.unlocked, s.prevCrowding);
   const moved: GameState = { ...s, snowCm, condition };
 
-  const first = dayOutcome(moved, weather, s.satisfaction, day);
+  const closed = conditionsProblem(snowCm, weather) !== null;
+  const first = dayOutcome(moved, weather, s.satisfaction, day, closed);
   const active = s.events.filter((e) => eventActiveOn(e, day));
   const boost = sn.workingServices.reduce((a, x) => a + CONFIG.services[x.kind].boost, 0);
   const baseSat = baseSatisfaction({
@@ -162,7 +176,7 @@ export function stepDay(
     offlineServices: s.services.length - sn.workingServices.length,
   });
   // Second pass uses the new satisfaction (only the demand side depends on it).
-  const out = dayOutcome(moved, weather, baseSat, day);
+  const out = dayOutcome(moved, weather, baseSat, day, closed);
 
   let credit = { funds: s.funds + out.profit, creditDrawn: s.creditDrawn };
   credit = repay(credit, out.profit);

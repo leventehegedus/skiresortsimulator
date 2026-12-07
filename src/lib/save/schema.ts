@@ -27,6 +27,10 @@ const budgets = z.object({
 export const gameStateSchema = z.object({
   mapId: z.string().refine((id) => getMap(id) !== undefined, 'Unknown mountain'),
   day: z.number().int().min(1),
+  hour: z.number().min(0).lt(24).default(CONFIG.calendar.startHour),
+  hours: z
+    .object({ open: z.number().min(0).max(24), close: z.number().min(0).max(24).nullable() })
+    .default({ open: CONFIG.operation.openHour, close: null }),
   funds: num,
   creditDrawn: num.min(0).max(CONFIG.credit.limit),
   satisfaction: num.min(0).max(100),

@@ -13,6 +13,8 @@ export function newGame(mapId: MapId): GameState {
   return {
     mapId,
     day: s.day,
+    hour: CONFIG.calendar.startHour,
+    hours: { open: CONFIG.operation.openHour, close: null },
     funds: s.funds,
     creditDrawn: 0,
     satisfaction: s.satisfaction,

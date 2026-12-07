@@ -10,12 +10,13 @@ void main(){ vec4 c = uVP * vec4(aPos,1.0); gl_Position = c; vNormal = aNormal; 
 const FS = `#version 300 es
 precision mediump float;
 in vec3 vNormal; in vec3 vColor; in float vDepth;
-uniform vec3 uFogColor; uniform float uFogStart; uniform float uFogSpan; uniform float uFogMax;
+uniform vec3 uFogColor; uniform float uFogStart; uniform float uFogSpan; uniform float uFogMax; uniform float uDark;
 out vec4 outColor;
 void main(){
   vec3 n = normalize(vNormal);
   float diffuse = max(dot(n, normalize(vec3(-0.46,0.82,0.34))), 0.0);
   vec3 color = pow(max(vColor * (0.50 + 0.78*diffuse), vec3(0.0)), vec3(0.94));
+  color *= mix(vec3(1.0), vec3(0.22, 0.28, 0.46), uDark);
   float fog = clamp((vDepth - uFogStart) / uFogSpan, 0.0, uFogMax);
   outColor = vec4(mix(color, uFogColor, fog), 1.0);
 }`;
@@ -42,6 +43,10 @@ export class Renderer {
   private treeVao: WebGLVertexArrayObject | null = null;
   private treeVbo: WebGLBuffer | null = null;
   private treeCount = 0;
+  private animVao: WebGLVertexArrayObject | null = null;
+  private animVbo: WebGLBuffer | null = null;
+  private animCount = 0;
+  private uDark: WebGLUniformLocation;
   private blinkFrom: number | null = null;
   private uVP: WebGLUniformLocation;
   private uFog: {
@@ -67,6 +72,7 @@ export class Renderer {
       throw new Error(gl.getProgramInfoLog(p) ?? 'Link failed');
     this.program = p;
     this.uVP = gl.getUniformLocation(p, 'uVP')!;
+    this.uDark = gl.getUniformLocation(p, 'uDark')!;
     this.uFog = {
       color: gl.getUniformLocation(p, 'uFogColor')!,
       start: gl.getUniformLocation(p, 'uFogStart')!,
@@ -122,6 +128,25 @@ export class Renderer {
     this.objCount = vertices.length / 9;
   }
 
+  /** Uploads the moving parts (chairs, skiers); called every animation frame. */
+  setAnimated(vertices: Float32Array): void {
+    const gl = this.gl;
+    if (!this.animVao) {
+      this.animVao = gl.createVertexArray();
+      this.animVbo = gl.createBuffer();
+      gl.bindVertexArray(this.animVao);
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.animVbo);
+      for (let a = 0; a < 3; a++) {
+        gl.enableVertexAttribArray(a);
+        gl.vertexAttribPointer(a, 3, gl.FLOAT, false, 36, a * 12);
+      }
+      gl.bindVertexArray(null);
+    }
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.animVbo);
+    gl.bufferData(gl.ARRAY_BUFFER, vertices, gl.DYNAMIC_DRAW);
+    this.animCount = vertices.length / 9;
+  }
+
   /** Uploads the static forest geometry (rebuilt only when pistes or lifts change). */
   setTrees(vertices: Float32Array): void {
     const gl = this.gl;
@@ -153,11 +178,13 @@ export class Renderer {
     return { w, h };
   }
 
-  draw(cam: Camera, blinkOn = true): void {
+  /** `dark` is 0 in daylight and 1 at night. */
+  draw(cam: Camera, blinkOn = true, dark = 0): void {
     const gl = this.gl,
       { w, h } = this.resize();
     gl.viewport(0, 0, w, h);
-    gl.clearColor(0.78, 0.88, 0.94, 1);
+    const night = 1 - 0.78 * dark;
+    gl.clearColor(0.78 * night, 0.88 * night, 0.94 * Math.min(1, night + 0.1), 1);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     if (!this.vao) return;
     gl.useProgram(this.program);
@@ -165,7 +192,8 @@ export class Renderer {
     // Fog scales with camera distance, so zooming does not wash the map out or leave it clear.
     const d = distanceOf(cam),
       F = CONFIG.render.fog;
-    gl.uniform3f(this.uFog.color, 0.78, 0.88, 0.94);
+    gl.uniform3f(this.uFog.color, 0.78 * night, 0.88 * night, 0.94 * Math.min(1, night + 0.1));
+    gl.uniform1f(this.uDark, dark);
     gl.uniform1f(this.uFog.start, d * F.startRel);
     gl.uniform1f(this.uFog.span, d * F.spanRel);
     gl.uniform1f(this.uFog.max, F.max);
@@ -183,6 +211,10 @@ export class Renderer {
         blinkOn || this.blinkFrom === null ? this.objCount : this.blinkFrom,
       );
     }
+    if (this.animVao && this.animCount) {
+      gl.bindVertexArray(this.animVao);
+      gl.drawArrays(gl.TRIANGLES, 0, this.animCount);
+    }
     gl.bindVertexArray(null);
   }
 
@@ -194,9 +226,12 @@ export class Renderer {
     if (this.ibo) gl.deleteBuffer(this.ibo);
     if (this.objVao) gl.deleteVertexArray(this.objVao);
     if (this.objVbo) gl.deleteBuffer(this.objVbo);
+    if (this.animVao) gl.deleteVertexArray(this.animVao);
+    if (this.animVbo) gl.deleteBuffer(this.animVbo);
     if (this.treeVao) gl.deleteVertexArray(this.treeVao);
     if (this.treeVbo) gl.deleteBuffer(this.treeVbo);
     this.vao = this.vbo = this.ibo = this.objVao = this.objVbo = this.treeVao = this.treeVbo = null;
-    this.objCount = this.treeCount = 0;
+    this.animVao = this.animVbo = null;
+    this.objCount = this.treeCount = this.animCount = 0;
   }
 }

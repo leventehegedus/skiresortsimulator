@@ -3,6 +3,7 @@ import { CONFIG } from '@/lib/config';
 import { money } from '@/lib/format';
 import { creditAvailable } from '@/lib/sim/credit';
 import { constructionCosts } from '@/lib/sim/construction';
+import { formatHour, openingHours } from '@/lib/sim/clock';
 import { dayOutcome } from '@/lib/sim/day';
 import type { Budgets } from '@/lib/types';
 import { Modal } from '@/features/hud/Modal';
@@ -11,8 +12,9 @@ import { useGame } from '@/store/game';
 const KEYS = Object.keys(CONFIG.budgets.defaults) as (keyof Budgets)[];
 
 export function FinanceModal() {
-  const { game: g, setBudget, drawCredit, setModal } = useGame();
+  const { game: g, setBudget, setHours, drawCredit, setModal } = useGame();
   if (!g) return null;
+  const { open, close } = openingHours(g);
   const o = dayOutcome(g, g.weather, g.satisfaction);
   const rev = Object.entries(o.revenue).filter(([k, v]) => k !== 'total' && v > 0) as [
     keyof typeof COPY.finance.revenue,
@@ -88,6 +90,52 @@ export function FinanceModal() {
         </section>
 
         <section aria-label="Budgets" className="space-y-3">
+          <div className="rounded-xl bg-panel-2 p-3">
+            <h3 className="mb-2 text-sm font-semibold">{COPY.hud.openingHours}</h3>
+            <label htmlFor="h-open" className="flex justify-between text-sm">
+              <span>{COPY.hud.openFrom}</span>
+              <strong>{formatHour(open)}</strong>
+            </label>
+            <input
+              id="h-open"
+              type="range"
+              min={0}
+              max={14}
+              step={0.5}
+              value={g.hours.open}
+              onChange={(e) => setHours({ ...g.hours, open: Number(e.target.value) })}
+              className="w-full accent-[#47b8dc]"
+            />
+            <label htmlFor="h-close" className="mt-2 flex justify-between text-sm">
+              <span>{COPY.hud.closesAt}</span>
+              <strong>{formatHour(close)}</strong>
+            </label>
+            <input
+              id="h-close"
+              type="range"
+              min={12}
+              max={24}
+              step={0.5}
+              disabled={g.hours.close === null}
+              value={close}
+              onChange={(e) => setHours({ ...g.hours, close: Number(e.target.value) })}
+              className="w-full accent-[#47b8dc] disabled:opacity-40"
+            />
+            <label className="mt-1 flex items-center gap-2 text-xs">
+              <input
+                type="checkbox"
+                checked={g.hours.close === null}
+                onChange={(e) =>
+                  setHours({
+                    ...g.hours,
+                    close: e.target.checked ? null : Math.round(close * 2) / 2,
+                  })
+                }
+              />
+              {COPY.hud.autoClose}
+            </label>
+            <p className="mt-2 text-xs text-muted">{COPY.hud.hoursNote}</p>
+          </div>
           {KEYS.map((k) => {
             const [lo, hi] = CONFIG.budgets.ranges[k]!;
             return (

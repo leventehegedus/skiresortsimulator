@@ -282,6 +282,20 @@ export const COPY = {
       'The resort saves automatically after each day and each build action, in this browser only.',
   },
   hud: {
+    lifts_status: 'Resort',
+    open: 'Open',
+    closed: {
+      hours: 'Closed',
+      snow: 'No snow',
+      warm: 'Too warm',
+      wind: 'Too windy',
+    },
+    openingHours: 'Opening hours',
+    openFrom: 'Opens at',
+    closesAt: 'Closes at',
+    autoClose: 'One hour before sunset',
+    hoursNote:
+      'Lifts and skiers run between these hours when there is enough snow, it is not too warm and not too windy. Shorter hours mean fewer guests.',
     funds: 'Funds',
     pisteKm: 'Piste',
     lifts: 'Lifts',

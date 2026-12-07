@@ -316,7 +316,25 @@ export const CONFIG = {
     max: 1,
   },
   satisfaction: { base: 68, min: 15, max: 98, liftControl: 1.12 },
-  speeds: { secondsPerDay: 5, options: [1, 2, 4] },
+  /** Simulated hours that pass per real second at 1x; the clock ticks every tickMs. */
+  speeds: { hoursPerSecond: 1, tickMs: 250, options: [1, 2, 4] },
+  /** Day 1 is this date (month is 1-12); the game starts at startHour. */
+  calendar: { year: 2026, month: 10, day: 30, startHour: 6 },
+  /** Opening hours and the conditions the lifts and skiers need. Close = sunset minus closeBeforeSunset unless set. */
+  operation: {
+    openHour: 7,
+    closeBeforeSunset: 1,
+    minSnowCm: 25,
+    maxTemp: 8,
+    maxWind: 75,
+    /** Longer opening hours than the default bring at most this many times the guests; shorter bring fewer. */
+    maxHoursFactor: 1.15,
+    /** Daylight: latitude-like swing of the day length (h) around 12 h, and the twilight length (h). */
+    daylenSwing: 3.6,
+    twilightH: 1,
+  },
+  /** Animated skiers and chairs. */
+  anim: { chairSpeed: 0.045, skierSpeed: 0.03, guestsPerSkier: 60, maxSkiers: 90, minSkiers: 6 },
   // Phones are not supported. Tablets (short side >= 600 css px) are. 560 leaves room for narrow desktop windows.
   minShortSide: 560,
   layers: { liftHalo: 90 },

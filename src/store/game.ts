@@ -42,7 +42,7 @@ import { drawManual } from '@/lib/sim/credit';
 import { setBudget } from '@/lib/sim/budgets';
 import { stepDay } from '@/lib/sim/day';
 import { newGame } from '@/lib/state';
-import type { Budgets, GameState, Point } from '@/lib/types';
+import type { Budgets, GameState, OpeningHours, Point } from '@/lib/types';
 import { canStartLift, findSource } from '@/lib/utilities/network';
 import { distToPath } from '@/lib/geometry';
 import { MILESTONES } from '@/content/development';
@@ -142,6 +142,7 @@ interface Store {
   setSpeed: (n: number) => void;
   tick: () => void;
   setBudget: (key: keyof Budgets, value: number) => void;
+  setHours: (hours: OpeningHours) => void;
   drawCredit: () => void;
   buyNode: (id: string) => void;
   setModal: (m: Modal) => void;
@@ -532,10 +533,11 @@ export const useGame = create<Store>((set, get) => {
         get().warn(COPY.notice.openTitle, COPY.notice.needsBoth);
         return;
       }
+      if (get().running) persist(g); // pausing saves the time of day too
       set({ running: !get().running });
     },
     setSpeed: (speed) => set({ speed }),
-    // One simulated day. Randomness is injected here, at the edge of the UI.
+    // One clock step; a full day is settled at midnight. Randomness is injected here, at the edge of the UI.
     tick: () => {
       const g = get().game;
       if (!g) return;
@@ -544,7 +546,15 @@ export const useGame = create<Store>((set, get) => {
         get().warn(COPY.notice.openTitle, COPY.notice.needsBoth);
         return;
       }
-      const { state, result, newMilestones } = stepDay(g, Math.random);
+      const dh = (get().speed * CONFIG.speeds.hoursPerSecond * CONFIG.speeds.tickMs) / 1000;
+      const hour = g.hour + dh;
+      if (hour < 24) {
+        set({ game: { ...g, hour } });
+        return;
+      }
+      // Midnight: the day's economy is settled, then the clock carries on in the new day.
+      const { state: stepped, result, newMilestones } = stepDay(g, Math.random);
+      const state = { ...stepped, hour: hour - 24 };
       set({ game: state });
       persist(state);
       const sign = result.profit >= 0 ? '+' : '-';
@@ -555,6 +565,10 @@ export const useGame = create<Store>((set, get) => {
       );
     },
 
+    setHours: (hours) => {
+      const g = get().game;
+      if (g) set({ game: { ...g, hours } });
+    },
     setBudget: (key, value) => {
       const g = get().game;
       if (g) set({ game: { ...g, budgets: setBudget(g.budgets, key, value) } });
