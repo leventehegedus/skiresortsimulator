@@ -2,11 +2,7 @@ import { CONFIG } from '../config';
 import { MILESTONES } from '@/content/development';
 import { pointAlong } from '../geometry';
 import { distance } from './util';
-import {
-  cannonHasUtilities,
-  serviceConnected,
-  type UtilityWorld,
-} from '../utilities/network';
+import { cannonHasUtilities, serviceConnected, type UtilityWorld } from '../utilities/network';
 import type { GameState } from '../types';
 
 /** Percentage (0-100) of sampled piste points covered by a working cannon. */

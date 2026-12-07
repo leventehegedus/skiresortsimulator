@@ -1,0 +1,164 @@
+import {
+  CONFIG,
+  type CannonKey,
+  type LiftKey,
+  type ParkKey,
+  type PlantKey,
+  type ServiceKey,
+} from '../config';
+import type { HeightField } from '../terrain/elevation';
+import { coverPurchase } from '../sim/credit';
+import { planLine, removeSource } from '../utilities/network';
+import type { GameState, Point, UtilityKind } from '../types';
+import { cannonRadius, isUnlocked, liftCost } from './costs';
+import { inWorld, validateRoute } from './placement';
+import { makePiste, routeLengthKm } from './piste';
+
+export type Result = { ok: true; state: GameState } | { ok: false; reason: string };
+const fail = (reason: string): Result => ({ ok: false, reason });
+
+/** Pays `cost`, drawing recovery credit if needed. */
+function pay(s: GameState, cost: number): GameState | null {
+  const c = coverPurchase(s, cost);
+  return c ? { ...s, funds: c.funds - cost, creditDrawn: c.creditDrawn } : null;
+}
+const NOPAY = 'Not enough funds, even with the recovery credit.';
+
+export function buildPiste(s: GameState, field: HeightField, pts: Point[]): Result {
+  const v = validateRoute(pts);
+  if (!v.ok) return fail(v.reason);
+  const p = makePiste(s.nextId, `Piste ${s.pistes.length + 1}`, pts, field);
+  const paid = pay(s, p.cost);
+  return paid
+    ? { ok: true, state: { ...paid, pistes: [...s.pistes, p], nextId: s.nextId + 1 } }
+    : fail(NOPAY);
+}
+export function buildLift(s: GameState, kind: LiftKey, pts: Point[]): Result {
+  if (!isUnlocked(CONFIG.lifts[kind].unlock, s.unlocked))
+    return fail('Unlock this lift in the development tree first.');
+  const v = validateRoute(pts);
+  if (!v.ok) return fail(v.reason);
+  const km = routeLengthKm(pts),
+    cost = liftCost(kind, km);
+  const paid = pay(s, cost);
+  if (!paid) return fail(NOPAY);
+  const lift = {
+    id: s.nextId,
+    name: `Lift ${s.lifts.length + 1}`,
+    kind,
+    points: pts,
+    lengthKm: km,
+    capacity: CONFIG.lifts[kind].capacity,
+    cost,
+  };
+  return { ok: true, state: { ...paid, lifts: [...s.lifts, lift], nextId: s.nextId + 1 } };
+}
+export function buildCannon(s: GameState, kind: CannonKey, at: Point): Result {
+  if (!inWorld(at)) return fail('Outside the map.');
+  const cost = CONFIG.cannons[kind].cost,
+    paid = pay(s, cost);
+  if (!paid) return fail(NOPAY);
+  const c = {
+    id: s.nextId,
+    name: `Cannon ${s.cannons.length + 1}`,
+    kind,
+    ...at,
+    radius: cannonRadius(kind, s.unlocked),
+    cost,
+  };
+  return { ok: true, state: { ...paid, cannons: [...s.cannons, c], nextId: s.nextId + 1 } };
+}
+export function buildService(s: GameState, kind: ServiceKey, at: Point): Result {
+  if (!inWorld(at)) return fail('Outside the map.');
+  const d = CONFIG.services[kind];
+  if (!isUnlocked(d.unlock, s.unlocked))
+    return fail('Unlock this facility in the development tree first.');
+  const paid = pay(s, d.cost);
+  if (!paid) return fail(NOPAY);
+  const x = { id: s.nextId, name: `${kind} ${s.services.length + 1}`, kind, ...at, cost: d.cost };
+  return { ok: true, state: { ...paid, services: [...s.services, x], nextId: s.nextId + 1 } };
+}
+export function buildPark(s: GameState, kind: ParkKey, at: Point): Result {
+  if (!inWorld(at)) return fail('Outside the map.');
+  const d = CONFIG.parks[kind];
+  if (!isUnlocked(d.unlock, s.unlocked)) return fail('Unlock this snowpark first.');
+  const paid = pay(s, d.cost);
+  if (!paid) return fail(NOPAY);
+  return {
+    ok: true,
+    state: {
+      ...paid,
+      parks: [
+        ...s.parks,
+        { id: s.nextId, name: `Park ${s.parks.length + 1}`, kind, ...at, cost: d.cost },
+      ],
+      nextId: s.nextId + 1,
+    },
+  };
+}
+export function buildSource(
+  s: GameState,
+  kind: 'reservoir' | 'substation' | PlantKey,
+  at: Point,
+): Result {
+  if (!inWorld(at)) return fail('Outside the map.');
+  const u = CONFIG.utilities;
+  const plant = kind in u.plants ? u.plants[kind as PlantKey] : null;
+  if (plant && !isUnlocked(plant.unlock, s.unlocked))
+    return fail('Unlock this plant in the development tree first.');
+  const def = plant ?? (kind === 'reservoir' ? u.reservoir : u.substation);
+  const paid = pay(s, def.cost);
+  if (!paid) return fail(NOPAY);
+  const src = {
+    id: s.nextId,
+    kind: (kind === 'reservoir' ? 'water' : 'power') as UtilityKind,
+    name: kind,
+    ...at,
+    capacity: def.capacity,
+    builtIn: false,
+    cost: def.cost,
+    ...(plant ? { plant: kind as PlantKey } : {}),
+  };
+  return { ok: true, state: { ...paid, sources: [...s.sources, src], nextId: s.nextId + 1 } };
+}
+export function buildLine(s: GameState, kind: UtilityKind, pts: Point[]): Result {
+  const plan = planLine(s, kind, pts);
+  if (!plan.ok) return fail(plan.reason);
+  const paid = pay(s, plan.cost);
+  if (!paid) return fail(NOPAY);
+  const line = {
+    id: s.nextId,
+    kind,
+    points: pts,
+    lengthKm: plan.lengthKm,
+    cost: plan.cost,
+    sourceId: plan.sourceId,
+  };
+  return { ok: true, state: { ...paid, lines: [...s.lines, line], nextId: s.nextId + 1 } };
+}
+
+export type ObjectKind = 'piste' | 'lift' | 'cannon' | 'service' | 'park' | 'source' | 'line';
+/** Demolish without refund. Removing a source removes its lines; built-in sources stay. */
+export function demolish(s: GameState, type: ObjectKind, id: number): Result {
+  const without = <T extends { id: number }>(xs: T[]) => xs.filter((x) => x.id !== id);
+  switch (type) {
+    case 'piste':
+      return { ok: true, state: { ...s, pistes: without(s.pistes) } };
+    case 'lift':
+      return { ok: true, state: { ...s, lifts: without(s.lifts) } };
+    case 'cannon':
+      return { ok: true, state: { ...s, cannons: without(s.cannons) } };
+    case 'service':
+      return { ok: true, state: { ...s, services: without(s.services) } };
+    case 'park':
+      return { ok: true, state: { ...s, parks: without(s.parks) } };
+    case 'line':
+      return { ok: true, state: { ...s, lines: without(s.lines) } };
+    case 'source': {
+      const w = { ...s, sources: [...s.sources], lines: [...s.lines] };
+      return removeSource(w, id)
+        ? { ok: true, state: w }
+        : fail('Built-in sources cannot be removed.');
+    }
+  }
+}

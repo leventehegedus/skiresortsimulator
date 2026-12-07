@@ -1,0 +1,199 @@
+import { CONFIG } from '../config';
+import type { Rng } from '../util';
+import {
+  balance,
+  cannonHasUtilities,
+  liftConnected,
+  liftCapacity,
+  missingConnections,
+  serviceWorks,
+} from '../utilities/network';
+import { eventActiveOn } from '../progress/events';
+import { evaluateMilestones } from '../progress/milestones';
+import type { DayResult, GameState, Weather } from '../types';
+import { drawAuto, repay } from './credit';
+import { computeDemand, type DemandInput } from './demand';
+import { computeCosts, computeRevenue, type FinanceInput } from './finance';
+import { applyPenalties, baseSatisfaction } from './satisfaction';
+import { nextCondition, nextSnow, rollWeather } from './weather';
+
+export interface Outcome {
+  visitors: number;
+  capacity: number;
+  queueMin: number;
+  crowding: number;
+  revenue: ReturnType<typeof computeRevenue>;
+  costs: ReturnType<typeof computeCosts>;
+  profit: number;
+}
+
+/** Everything the day depends on, derived once from state. */
+function snapshot(s: GameState) {
+  const b = balance(s);
+  const workingServices = s.services.filter((x) => serviceWorks(s, x));
+  const poweredLifts = s.lifts.filter((l) => liftConnected(s, l));
+  const workingCannons = s.cannons.filter((c) => cannonHasUtilities(s, c));
+  return {
+    b,
+    workingServices,
+    poweredLifts,
+    workingCannons,
+    liftCap: liftCapacity(s, s.unlocked, b),
+  };
+}
+
+/** Outcome of a day for the given weather and satisfaction (also used for the forecast). */
+export function dayOutcome(
+  s: GameState,
+  weather: Weather,
+  satisfaction: number,
+  day = s.day,
+): Outcome {
+  const sn = snapshot(s);
+  const active = s.events.filter((e) => eventActiveOn(e, day));
+  const pisteKm = s.pistes.reduce((a, p) => a + p.lengthKm, 0);
+  const input: DemandInput = {
+    pisteKm,
+    liftCap: sn.liftCap,
+    liftBudget: s.budgets.lift,
+    pisteBudget: s.budgets.piste,
+    condition: s.condition,
+    snowCm: s.snowCm,
+    temp: weather.temp,
+    wind: weather.wind,
+    visibility: weather.visibility,
+    day,
+    ticket: s.budgets.ticket,
+    satisfaction,
+    marketing: s.budgets.marketing,
+    serviceBoost: sn.workingServices.reduce((a, x) => a + CONFIG.services[x.kind].boost, 0),
+    parkQuality: s.parks.reduce((a, p) => a + CONFIG.parks[p.kind].quality, 0),
+    buses: s.bus.enabled ? s.bus.buses : 0,
+    busInterval: s.bus.interval,
+    eventAttraction: active.reduce((a, e) => a + CONFIG.eventTypes[e.kind].attraction, 0),
+  };
+  const d = computeDemand(input);
+  const fin: FinanceInput = {
+    visitors: d.visitors,
+    capacity: d.capacity,
+    satisfaction,
+    budgets: s.budgets,
+    funds: s.funds,
+    pisteKm,
+    pisteCount: s.pistes.length,
+    lifts: s.lifts,
+    poweredLifts: sn.poweredLifts,
+    cannons: s.cannons,
+    activeCannons:
+      weather.temp < CONFIG.cannons.tempMax && s.budgets.snow > 0 ? sn.workingCannons.length : 0,
+    cold: weather.temp < CONFIG.cannons.tempMax,
+    services: s.services,
+    workingServices: sn.workingServices,
+    parks: s.parks,
+    activeEvents: active,
+    bus: s.bus,
+    sources: s.sources,
+    lines: s.lines,
+    utility: sn.b,
+  };
+  const revenue = computeRevenue(fin);
+  const costs = computeCosts(fin, revenue.total);
+  return {
+    visitors: d.visitors,
+    capacity: d.capacity,
+    queueMin: d.queueMin,
+    crowding: d.crowding,
+    revenue,
+    costs,
+    profit: revenue.total - costs.total,
+  };
+}
+
+/** Advances one day. Pure: returns the next state and the day's result. */
+export function stepDay(
+  s: GameState,
+  rng: Rng,
+): { state: GameState; result: DayResult; newMilestones: string[]; weather: Weather } {
+  const day = s.day;
+  const weather = rollWeather(day, rng);
+  const sn = snapshot(s);
+  const cold = weather.temp < CONFIG.cannons.tempMax && s.budgets.snow > 0;
+  const { snowCm } = nextSnow({
+    snowCm: s.snowCm,
+    temp: weather.temp,
+    snowfall: weather.snowfall,
+    workingCannons: cold ? sn.workingCannons.length : 0,
+    snowBudget: s.budgets.snow,
+    automation: s.unlocked.includes('snowmaking_automation'),
+    supplyRatio: Math.min(sn.b.waterRatio, sn.b.powerRatio),
+  });
+  const condition = nextCondition(s.condition, s.budgets.piste, s.unlocked, s.prevCrowding);
+  const moved: GameState = { ...s, snowCm, condition };
+
+  const first = dayOutcome(moved, weather, s.satisfaction, day);
+  const active = s.events.filter((e) => eventActiveOn(e, day));
+  const boost = sn.workingServices.reduce((a, x) => a + CONFIG.services[x.kind].boost, 0);
+  const baseSat = baseSatisfaction({
+    anyServiceWorks: sn.workingServices.length > 0,
+    serviceBoost: boost,
+    servicesBudget: s.budgets.services,
+    snowCm,
+    hasSafety: s.unlocked.includes('mountain_safety'),
+    staffBudget: s.budgets.staff,
+    pisteBudget: s.budgets.piste,
+    snowBudget: s.budgets.snow,
+    queueMin: first.queueMin,
+    crowding: first.crowding,
+    temp: weather.temp,
+  });
+  const satisfaction = applyPenalties({
+    sat: baseSat,
+    missingConnections: missingConnections(sn.b),
+    overDemand:
+      (sn.b.power > sn.b.powerSupply && sn.b.power > 0) ||
+      (sn.b.water > sn.b.waterSupply && sn.b.water > 0),
+    eventMood: active.reduce((a, e) => a + CONFIG.eventTypes[e.kind].mood, 0),
+    offlineServices: s.services.length - sn.workingServices.length,
+  });
+  // Second pass uses the new satisfaction (only the demand side depends on it).
+  const out = dayOutcome(moved, weather, baseSat, day);
+
+  let credit = { funds: s.funds + out.profit, creditDrawn: s.creditDrawn };
+  credit = repay(credit, out.profit);
+  credit = drawAuto(credit);
+
+  const events = s.events.map((e) => {
+    if (!eventActiveOn(e, day)) return e;
+    return { ...e, attended: e.attended + out.visitors, completed: day >= e.day + e.duration - 1 };
+  });
+  const result: DayResult = {
+    day,
+    visitors: out.visitors,
+    revenue: out.revenue.total,
+    costs: out.costs.total,
+    profit: out.profit,
+    satisfaction,
+    queueMin: out.queueMin,
+    crowding: out.crowding,
+    snowCm,
+    temp: weather.temp,
+  };
+  const next: GameState = {
+    ...moved,
+    day: day + 1,
+    funds: credit.funds,
+    creditDrawn: credit.creditDrawn,
+    satisfaction,
+    weather,
+    prevCrowding: out.crowding,
+    events,
+    totalVisitors: s.totalVisitors + out.visitors,
+    lifetimeProfit: s.lifetimeProfit + out.profit,
+    profitStreak: out.profit > 0 ? s.profitStreak + 1 : 0,
+    satStreak: satisfaction >= CONFIG.milestones.satisfaction ? s.satStreak + 1 : 0,
+    bus: s.bus.enabled ? { ...s.bus, operatingDays: s.bus.operatingDays + 1 } : s.bus,
+    history: [...s.history, result].slice(-CONFIG.history),
+  };
+  const m = evaluateMilestones(next);
+  return { state: m.state, result, newMilestones: m.newly, weather };
+}
