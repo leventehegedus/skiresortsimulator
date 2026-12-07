@@ -88,7 +88,7 @@ export const CONFIG = {
   },
   utilityLine: { maxPoints: 32, minCost: 9000, perKmWater: 52000, perKmPower: 67000 },
   /** Lift towers: the longest span (m) between two towers, tower height, and cable sag as a fraction of the span. */
-  liftSpan: { maxM: 450, towerM: 12, sagFrac: 0.03, clearanceM: 4 },
+  liftSpan: { maxM: 2000, maxPoints: 50, towerM: 60, sagFrac: 0.03, clearanceM: 4 },
   lifts: {
     chair: lift(1800, 360000, 230000, 390, null),
     drag: lift(1100, 180000, 95000, 190, null),
@@ -378,7 +378,7 @@ export const CONFIG = {
       pitchMin: 0.16,
       pitchMax: 1.28,
       zoomMin: 0.56,
-      zoomMax: 10,
+      zoomMax: 40,
       defaultZoom: 1.3,
     },
     pick: { point: 24, line: 17, step: 0.42, maxDist: 430, bisect: 15 },

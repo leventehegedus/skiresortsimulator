@@ -3,7 +3,7 @@ import { getMap } from '@/content/mapLookup';
 import { COPY } from '@/content/copy';
 import { findObjectAt } from '@/lib/build/select';
 import { elevationAt } from '@/lib/terrain/elevation';
-import { cannonHasUtilities, liftConnected, serviceWorks } from '@/lib/utilities/network';
+import { cannonHasUtilities, liftUnpoweredEnds, serviceWorks } from '@/lib/utilities/network';
 import type { V3 } from '@/render/math';
 import { snowDepthAt } from '@/lib/progress/snow';
 import { buildObjects } from '@/render/objects';
@@ -61,7 +61,7 @@ export function GameView() {
       const [sx, sz] = mapToScene(x, y);
       pts.push([sx, (terrain.mesh.heightAt(sx, sz) ?? 0) + 2.2, sz]);
     };
-    for (const l of game.lifts) if (!liftConnected(game, l)) add(l.points[0]!.x, l.points[0]!.y);
+    for (const l of game.lifts) for (const p of liftUnpoweredEnds(game, l.points)) add(p.x, p.y);
     for (const c of game.cannons) if (!cannonHasUtilities(game, c)) add(c.x, c.y);
     for (const s of game.services) if (!serviceWorks(game, s)) add(s.x, s.y);
     return pts;

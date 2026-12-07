@@ -8,7 +8,13 @@ import {
 } from '../config';
 import type { HeightField } from '../terrain/elevation';
 import { coverPurchase } from '../sim/credit';
-import { canStartLift, cannonConnected, planLine, removeSource } from '../utilities/network';
+import {
+  canStartLift,
+  cannonConnected,
+  liftUnpoweredEnds,
+  planLine,
+  removeSource,
+} from '../utilities/network';
 import type { GameState, Point, UtilityKind } from '../types';
 import { cannonRadius, isUnlocked, liftCost, price } from './costs';
 import { inWorld, validateRoute } from './placement';
@@ -46,6 +52,8 @@ const endsAtLiftOrPiste = (s: GameState, field: HeightField, p: Point): boolean 
 
 export const NO_POWER =
   'No power here. A lift station must be built close to a power source or power line. Build a substation or power line first.';
+export const NO_POWER_END =
+  'No power at the other station. Both the bottom and the top station of a lift must be close to a power source or power line. Extend a power line there first.';
 export const NO_WATER =
   'No water here. A snow cannon must be placed close to a water pipe or reservoir. Build a water pipe first.';
 const NOPAY = 'Not enough funds, even with the recovery credit.';
@@ -89,9 +97,10 @@ export function buildLift(
 ): Result {
   if (!isUnlocked(CONFIG.lifts[kind].unlock, s.unlocked))
     return fail('Unlock this lift in the development tree first.');
-  const v = validateRoute(pts);
+  const v = validateRoute(pts, CONFIG.liftSpan.maxPoints);
   if (!v.ok) return fail(v.reason);
   if (!canStartLift(s, pts[0]!)) return fail(NO_POWER);
+  if (liftUnpoweredEnds(s, pts).length) return fail(NO_POWER_END);
   if (field)
     for (let i = 1; i < pts.length; i++) {
       const bad = spanProblem(pts[i - 1]!, pts[i]!, field);

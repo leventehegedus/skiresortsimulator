@@ -168,14 +168,29 @@ describe('lift spans', () => {
   });
   test('short span over flat ground is fine, too long is refused', () => {
     expect(checkSpan({ x: 100, y: 100 }, { x: 120, y: 100 }, flat(1000)).ok).toBe(true);
-    expect(checkSpan({ x: 100, y: 100 }, { x: 200, y: 100 }, flat(1000)).ok).toBe(false);
+    expect(checkSpan({ x: 100, y: 100 }, { x: 300, y: 100 }, flat(1000)).ok).toBe(false);
   });
   test('a ridge between towers blocks the cable', () => {
-    const f = flat(1000);
-    f.values[4] = 1100; // centre node
-    f.raw[4] = 1100;
-    const mid = (7000 / 2) * 1;
-    const r = checkSpan({ x: mid - 20, y: 2406 }, { x: mid + 20, y: 2406 }, f);
+    // 100 x 100 grid (70 units per cell) with a 300 m spike at the centre node.
+    const n = 100;
+    const f: HeightField = {
+      nx: n,
+      ny: n,
+      raw: new Float32Array((n + 1) ** 2).fill(1000),
+      values: new Float32Array((n + 1) ** 2).fill(1000),
+    };
+    f.values[50 * (n + 1) + 50] = 1300;
+    const r = checkSpan({ x: 3430, y: 2406 }, { x: 3570, y: 2406 }, f);
     expect(r.ok).toBe(false);
+  });
+});
+
+describe('lift power at both stations', () => {
+  test('a lift whose far station has no power is refused', () => {
+    const s = starterResort();
+    const start = s.lifts[0]!.points[0]!;
+    const r = buildLift(s, 'chair', [start, { x: 6900, y: 4700 }]);
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.reason).toMatch(/other station/);
   });
 });

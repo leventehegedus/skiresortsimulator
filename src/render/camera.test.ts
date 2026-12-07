@@ -8,7 +8,7 @@ describe('camera', () => {
   test('limits on pitch and zoom', () => {
     expect(orbit(defaultCamera(), 0, 1e6).pitch).toBeCloseTo(1.28);
     expect(orbit(defaultCamera(), 0, -1e6).pitch).toBeCloseTo(0.16);
-    expect(zoomBy(defaultCamera(), 100).zoom).toBe(10);
+    expect(zoomBy(defaultCamera(), 100).zoom).toBe(40);
     expect(zoomBy(defaultCamera(), 0.001).zoom).toBe(0.56);
   });
   test('target projects to screen centre', () => {

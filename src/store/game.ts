@@ -277,7 +277,11 @@ export const useGame = create<Store>((set, get) => {
       }
       if (ROUTE_TOOLS.includes(tool)) {
         const isLine = tool === 'waterLine' || tool === 'powerLine';
-        const max = isLine ? CONFIG.utilityLine.maxPoints : CONFIG.piste.maxPoints;
+        const max = isLine
+          ? CONFIG.utilityLine.maxPoints
+          : tool === 'lift'
+            ? CONFIG.liftSpan.maxPoints
+            : CONFIG.piste.maxPoints;
         if (get().draft.length >= max) {
           get().warn(COPY.notice.routeTitle, COPY.notice.maxPoints(max));
           return;

@@ -19,6 +19,12 @@ export function starterResort(mapId: MapId = 'hochgrat'): GameState {
   };
   s = { ...s, unlocked: ['services_basic'] };
   s = must(
+    buildLine(s, 'power', [
+      { x: bx + 40, y: by - 60 },
+      { x: bx + 60, y: by - 800 },
+    ]),
+  );
+  s = must(
     buildLift(s, 'chair', [
       { x: bx + 40, y: by - 60 },
       { x: bx + 60, y: by - 800 },
@@ -39,11 +45,5 @@ export function starterResort(mapId: MapId = 'hochgrat'): GameState {
   s = must(buildCannon(s, 'fan', { x: bx + 50, y: by - 20 }));
   s = must(buildCannon(s, 'fan', { x: bx - 20, y: by - 40 }));
   s = must(buildService(s, 'skiSchool', { x: bx + 70, y: by - 30 }));
-  s = must(
-    buildLine(s, 'power', [
-      { x: bx + 40, y: by - 60 },
-      { x: bx + 60, y: by - 800 },
-    ]),
-  );
   return s;
 }

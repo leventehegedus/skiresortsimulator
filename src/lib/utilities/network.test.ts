@@ -113,7 +113,7 @@ describe('balance', () => {
       kind: 'chair',
       points: [
         { x: 10, y: 0 },
-        { x: 500, y: 0 },
+        { x: 20, y: 0 },
       ],
       lengthKm: 1,
       capacity: 1800,

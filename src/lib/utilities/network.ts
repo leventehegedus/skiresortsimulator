@@ -50,8 +50,12 @@ export function findSource(
 export const isConnected = (w: UtilityWorld, kind: UtilityKind, p: Point, reach: number): boolean =>
   findSource(w, kind, p, reach) !== null;
 
+/** A lift runs only when both stations (bottom and top) have power nearby. */
 export const liftConnected = (w: UtilityWorld, l: Lift): boolean =>
-  l.points.some((p) => isConnected(w, 'power', p, R.lift));
+  liftUnpoweredEnds(w, l.points).length === 0;
+/** The end points of a lift route that have no power within reach. */
+export const liftUnpoweredEnds = (w: UtilityWorld, pts: Point[]): Point[] =>
+  [pts[0]!, pts[pts.length - 1]!].filter((p) => !isConnected(w, 'power', p, R.lift));
 /** A lift may only start where power reaches. */
 export const canStartLift = (w: UtilityWorld, p: Point): boolean =>
   isConnected(w, 'power', p, R.lift);
