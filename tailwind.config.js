@@ -16,7 +16,7 @@ export default {
         amber: '#f0c77b',
         danger: '#ed8c83',
       },
-      fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+      fontFamily: { sans: ['Inter Variable', 'Inter', 'system-ui', 'sans-serif'] },
     },
   },
 };

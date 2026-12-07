@@ -123,7 +123,12 @@ export class Renderer {
     gl.bindVertexArray(null);
   }
 
+  /** Frees GPU buffers. The context itself is kept: React StrictMode re-runs effects on the same canvas. */
   dispose(): void {
-    this.gl.getExtension('WEBGL_lose_context')?.loseContext();
+    const gl = this.gl;
+    if (this.vao) gl.deleteVertexArray(this.vao);
+    if (this.vbo) gl.deleteBuffer(this.vbo);
+    if (this.ibo) gl.deleteBuffer(this.ibo);
+    this.vao = this.vbo = this.ibo = null;
   }
 }
