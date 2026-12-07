@@ -22,30 +22,42 @@ export const routeLengthKm = (pts: Point[]): number => {
   return (u * CONFIG.world.metresPerUnit) / 1000;
 };
 
-/** Splits each leg into steps of at most 16 units and rates every step. */
-export function rateRoute(pts: Point[], field: HeightField): PisteSegment[] {
-  const out: PisteSegment[] = [];
-  const m = CONFIG.world.metresPerUnit;
+export interface RouteStep {
+  a: Point;
+  b: Point;
+  horizontalM: number;
+}
+/** Splits each leg into steps of at most 16 units. Shared by rating and rendering so colours line up. */
+export function routeSteps(pts: Point[]): RouteStep[] {
+  const out: RouteStep[] = [];
   for (let i = 1; i < pts.length; i++) {
     const a = pts[i - 1]!,
       b = pts[i]!;
     const legLen = Math.hypot(b.x - a.x, b.y - a.y);
     const n = Math.max(1, Math.ceil(legLen / CONFIG.piste.maxStep));
     for (let k = 0; k < n; k++) {
-      const p0 = { x: a.x + ((b.x - a.x) * k) / n, y: a.y + ((b.y - a.y) * k) / n };
-      const p1 = { x: a.x + ((b.x - a.x) * (k + 1)) / n, y: a.y + ((b.y - a.y) * (k + 1)) / n };
-      const horiz = (legLen / n) * m;
-      if (horiz <= 0) continue;
-      const grade =
-        (Math.abs(rawElevationAt(field, p1.x, p1.y) - rawElevationAt(field, p0.x, p0.y)) / horiz) *
-        100;
-      const mid = { x: (p0.x + p1.x) / 2, y: (p0.y + p1.y) / 2 };
-      const surface = slopeAt(field, mid.x, mid.y).tan * 100;
-      const effective = effectiveGradient(grade, surface);
-      out.push({ length: horiz / 1000, difficulty: classify(effective), effective });
+      const horizontalM = (legLen / n) * CONFIG.world.metresPerUnit;
+      if (horizontalM <= 0) continue;
+      out.push({
+        a: { x: a.x + ((b.x - a.x) * k) / n, y: a.y + ((b.y - a.y) * k) / n },
+        b: { x: a.x + ((b.x - a.x) * (k + 1)) / n, y: a.y + ((b.y - a.y) * (k + 1)) / n },
+        horizontalM,
+      });
     }
   }
   return out;
+}
+
+/** Rates every step of a route (grade on raw elevation, surface on the smoothed field). */
+export function rateRoute(pts: Point[], field: HeightField): PisteSegment[] {
+  return routeSteps(pts).map(({ a, b, horizontalM }) => {
+    const grade =
+      (Math.abs(rawElevationAt(field, b.x, b.y) - rawElevationAt(field, a.x, a.y)) / horizontalM) *
+      100;
+    const surface = slopeAt(field, (a.x + b.x) / 2, (a.y + b.y) / 2).tan * 100;
+    const effective = effectiveGradient(grade, surface);
+    return { length: horizontalM / 1000, difficulty: classify(effective), effective };
+  });
 }
 
 const ORDER: Difficulty[] = ['blue', 'red', 'black'];

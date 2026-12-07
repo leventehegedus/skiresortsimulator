@@ -24,16 +24,16 @@ function pay(s: GameState, cost: number): GameState | null {
 }
 const NOPAY = 'Not enough funds, even with the recovery credit.';
 
-export function buildPiste(s: GameState, field: HeightField, pts: Point[]): Result {
+export function buildPiste(s: GameState, field: HeightField, pts: Point[], name?: string): Result {
   const v = validateRoute(pts);
   if (!v.ok) return fail(v.reason);
-  const p = makePiste(s.nextId, `Piste ${s.pistes.length + 1}`, pts, field);
+  const p = makePiste(s.nextId, name ?? `Piste ${s.pistes.length + 1}`, pts, field);
   const paid = pay(s, p.cost);
   return paid
     ? { ok: true, state: { ...paid, pistes: [...s.pistes, p], nextId: s.nextId + 1 } }
     : fail(NOPAY);
 }
-export function buildLift(s: GameState, kind: LiftKey, pts: Point[]): Result {
+export function buildLift(s: GameState, kind: LiftKey, pts: Point[], name?: string): Result {
   if (!isUnlocked(CONFIG.lifts[kind].unlock, s.unlocked))
     return fail('Unlock this lift in the development tree first.');
   const v = validateRoute(pts);
@@ -44,7 +44,7 @@ export function buildLift(s: GameState, kind: LiftKey, pts: Point[]): Result {
   if (!paid) return fail(NOPAY);
   const lift = {
     id: s.nextId,
-    name: `Lift ${s.lifts.length + 1}`,
+    name: name ?? `Lift ${s.lifts.length + 1}`,
     kind,
     points: pts,
     lengthKm: km,
@@ -53,14 +53,14 @@ export function buildLift(s: GameState, kind: LiftKey, pts: Point[]): Result {
   };
   return { ok: true, state: { ...paid, lifts: [...s.lifts, lift], nextId: s.nextId + 1 } };
 }
-export function buildCannon(s: GameState, kind: CannonKey, at: Point): Result {
+export function buildCannon(s: GameState, kind: CannonKey, at: Point, name?: string): Result {
   if (!inWorld(at)) return fail('Outside the map.');
   const cost = CONFIG.cannons[kind].cost,
     paid = pay(s, cost);
   if (!paid) return fail(NOPAY);
   const c = {
     id: s.nextId,
-    name: `Cannon ${s.cannons.length + 1}`,
+    name: name ?? `Cannon ${s.cannons.length + 1}`,
     kind,
     ...at,
     radius: cannonRadius(kind, s.unlocked),
@@ -68,14 +68,20 @@ export function buildCannon(s: GameState, kind: CannonKey, at: Point): Result {
   };
   return { ok: true, state: { ...paid, cannons: [...s.cannons, c], nextId: s.nextId + 1 } };
 }
-export function buildService(s: GameState, kind: ServiceKey, at: Point): Result {
+export function buildService(s: GameState, kind: ServiceKey, at: Point, name?: string): Result {
   if (!inWorld(at)) return fail('Outside the map.');
   const d = CONFIG.services[kind];
   if (!isUnlocked(d.unlock, s.unlocked))
     return fail('Unlock this facility in the development tree first.');
   const paid = pay(s, d.cost);
   if (!paid) return fail(NOPAY);
-  const x = { id: s.nextId, name: `${kind} ${s.services.length + 1}`, kind, ...at, cost: d.cost };
+  const x = {
+    id: s.nextId,
+    name: name ?? `${kind} ${s.services.length + 1}`,
+    kind,
+    ...at,
+    cost: d.cost,
+  };
   return { ok: true, state: { ...paid, services: [...s.services, x], nextId: s.nextId + 1 } };
 }
 export function buildPark(s: GameState, kind: ParkKey, at: Point): Result {
