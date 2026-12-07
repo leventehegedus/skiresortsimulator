@@ -1,6 +1,6 @@
 import { COPY } from '@/content/copy';
 import { DIFFICULTY_COLORS } from '@/content/labels';
-import { liftCost } from '@/lib/build/costs';
+import { liftCost, price } from '@/lib/build/costs';
 import { pisteCost, rateRoute, routeLengthKm } from '@/lib/build/piste';
 import { money } from '@/lib/format';
 import { lineCost, useGame } from '@/store/game';
@@ -15,18 +15,20 @@ export function DraftBox() {
   )
     return null;
   const km = routeLengthKm(draft);
-  const cost =
+  const cost = price(
     tool === 'piste'
       ? pisteCost(km)
       : tool === 'lift'
         ? liftCost(liftKind, km)
-        : lineCost(tool, draft);
+        : lineCost(tool, draft),
+  );
   const mix = { blue: 0, red: 0, black: 0 };
   if (tool === 'piste' && draft.length > 1)
     for (const s of rateRoute(draft, getTerrain(game.mapId).field)) mix[s.difficulty] += s.length;
   const total = mix.blue + mix.red + mix.black;
-  const b =
-    'rounded-lg bg-panel-3 px-3 py-1.5 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-ice';
+  const ready = draft.length >= 2;
+  const base =
+    'inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ice';
   return (
     <div
       role="group"
@@ -46,15 +48,31 @@ export function DraftBox() {
           ))}
         </div>
       )}
-      <div className="flex gap-2">
-        <button type="button" className={b} onClick={undoPoint}>
+      <div className="flex items-center gap-2">
+        <button
+          type="button"
+          className={`${base} border border-white/15 bg-panel-2 hover:bg-panel-3`}
+          onClick={undoPoint}
+        >
+          <span aria-hidden="true">↶</span>
           {COPY.draft.undo}
         </button>
-        <button type="button" className={`${b} bg-ice-strong text-bg`} onClick={finishDraft}>
-          {COPY.draft.finish}
-        </button>
-        <button type="button" className={b} onClick={cancelDraft}>
+        <button
+          type="button"
+          className={`${base} text-danger hover:bg-panel-2`}
+          onClick={cancelDraft}
+        >
+          <span aria-hidden="true">✕</span>
           {COPY.draft.cancel}
+        </button>
+        <button
+          type="button"
+          disabled={!ready}
+          className={`${base} ml-auto bg-ice-strong px-6 text-bg shadow-lg hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none`}
+          onClick={finishDraft}
+        >
+          <span aria-hidden="true">✓</span>
+          {COPY.draft.finish}
         </button>
       </div>
     </div>
