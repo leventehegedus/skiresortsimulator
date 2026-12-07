@@ -329,6 +329,27 @@ export const CONFIG = {
     groomingCapacity: 1.15,
   },
   milestonePointsMult: 2,
+  render: {
+    sceneX: 175,
+    sceneZ: 120.3,
+    heightScale: 0.0145,
+    camera: {
+      yaw: 0.22,
+      pitch: 0.5,
+      resetPitch: 0.58,
+      distance: 267.5,
+      target: [0, 10, 0] as [number, number, number],
+      fovDeg: 42,
+      near: 0.1,
+      far: 900,
+      pitchMin: 0.16,
+      pitchMax: 1.28,
+      zoomMin: 0.56,
+      zoomMax: 2.5,
+    },
+    pick: { point: 24, line: 17, step: 0.42, maxDist: 430, bisect: 15 },
+    fog: { startRel: 0.285, spanRel: 0.56, max: 0.46 },
+  },
   save: { version: 1, key: 'alpine-architect-save' },
 } as const;
 
