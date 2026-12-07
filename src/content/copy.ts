@@ -82,7 +82,6 @@ export const COPY = {
     customText: 'A freshly generated mountain. Choose how steep it is and how much forest it has.',
     rugged: 'Ruggedness (rolling hills to sharp peaks)',
     forest: 'Forest cover',
-    random: 'New random mountain',
   },
   game: {
     noWebgl:

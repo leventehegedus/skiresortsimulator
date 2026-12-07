@@ -21,7 +21,11 @@ function Preview({ id }: { id: MapId }) {
 export function MapSelect() {
   const { pickedMap, pick, start, goHome } = useGame();
   const [name, setName] = useState('');
-  const [custom, setCustom] = useState({ seed: 1, rugged: 60, forest: 40 });
+  const [custom, setCustom] = useState({
+    seed: Math.floor(Math.random() * 1e6),
+    rugged: 60,
+    forest: 40,
+  });
   const customOn = parseCustomId(pickedMap) !== null;
   const change = (c: typeof custom) => {
     setCustom(c);
@@ -71,13 +75,6 @@ export function MapSelect() {
             <div className="px-4 pb-4">
               {slider('rugged', COPY.mapSelect.rugged)}
               {slider('forest', COPY.mapSelect.forest)}
-              <button
-                type="button"
-                onClick={() => change({ ...custom, seed: Math.floor(Math.random() * 1e6) })}
-                className="mt-3 rounded-lg border border-ice-strong px-3 py-2 text-sm font-semibold text-ice"
-              >
-                {COPY.mapSelect.random} (#{custom.seed})
-              </button>
             </div>
           </div>
           {mapIds(MAPS).map((id) => {
