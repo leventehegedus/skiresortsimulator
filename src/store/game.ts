@@ -347,7 +347,8 @@ export const useGame = create<Store>((set, get) => {
             return;
           }
           if (distToPath(p, old.points) > R.insertReach) {
-            get().say(COPY.toast.pickTower);
+            // A click away from the route ends editing and clears the selection (and the blinking).
+            set({ draft: [], editingRoute: null, selected: null });
             return;
           }
           pts = insertPoint(old.points, p);
