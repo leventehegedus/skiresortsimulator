@@ -1,6 +1,9 @@
 import { CONFIG, type CannonKey, type LiftKey } from '../config';
 import type { UtilityKind } from '../types';
 
+/** Price actually charged for a build (0 while CONFIG.freeBuilding). */
+export const price = (c: number): number => (CONFIG.freeBuilding ? 0 : c);
+
 export const liftCost = (kind: LiftKey, km: number): number => {
   const l = CONFIG.lifts[kind];
   return l.base + km * l.perKm;

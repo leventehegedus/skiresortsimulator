@@ -7,7 +7,7 @@ const b =
   'rounded-lg bg-panel-3 px-3 py-1.5 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-ice';
 
 export function SaveControls() {
-  const { game, saveNow, loadSaved, loadState, reset, say } = useGame();
+  const { game, saveNow, loadState, reset, say } = useGame();
   const file = useRef<HTMLInputElement>(null);
   if (!game) return null;
   const onImport = async (f: File | undefined) => {
@@ -24,15 +24,6 @@ export function SaveControls() {
       <div className="grid grid-cols-2 gap-2">
         <button type="button" className={b} onClick={saveNow}>
           Save
-        </button>
-        <button
-          type="button"
-          className={b}
-          onClick={() => {
-            if (window.confirm(COPY.save.confirmLoad)) loadSaved();
-          }}
-        >
-          Load
         </button>
         <button type="button" className={b} onClick={() => exportPlan(game)}>
           Export

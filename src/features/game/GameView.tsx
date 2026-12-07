@@ -135,20 +135,39 @@ export function GameView() {
     dirty.current = true;
   };
 
-  const pickAt = useCallback(
-    (clientX: number, clientY: number): Cursor | null => {
+  const hitAt = useCallback(
+    (cam: Camera, clientX: number, clientY: number) => {
       const el = glRef.current!,
         r = el.getBoundingClientRect();
       const sx = ((clientX - r.left) / r.width) * el.width,
         sy = ((clientY - r.top) / r.height) * el.height;
-      const { origin, dir } = rayAt(camRef.current, sx, sy, el.width, el.height);
-      const hit = pickTerrain(origin, dir, terrain.mesh.heightAt);
+      const { origin, dir } = rayAt(cam, sx, sy, el.width, el.height);
+      return pickTerrain(origin, dir, terrain.mesh.heightAt);
+    },
+    [terrain],
+  );
+  const pickAt = useCallback(
+    (clientX: number, clientY: number): Cursor | null => {
+      const hit = hitAt(camRef.current, clientX, clientY);
       if (!hit) return null;
       const m = sceneToMap(hit[0], hit[2]);
       return { x: m.x, y: m.y, e: elevationAt(terrain.field, m.x, m.y) };
     },
-    [terrain],
+    [terrain, hitAt],
   );
+
+  /** Zooms keeping the ground point under the cursor fixed. */
+  const zoomAt = (factor: number, clientX: number, clientY: number) => {
+    const c0 = camRef.current,
+      c1 = zoomBy(c0, factor);
+    const a = hitAt(c0, clientX, clientY),
+      b = hitAt(c1, clientX, clientY);
+    set(
+      a && b
+        ? { ...c1, target: [c1.target[0] + a[0] - b[0], c1.target[1], c1.target[2] + a[2] - b[2]] }
+        : c1,
+    );
+  };
 
   const onDown = (e: React.PointerEvent) => {
     (e.currentTarget as Element).setPointerCapture(e.pointerId);
@@ -180,10 +199,11 @@ export function GameView() {
       return;
     }
     if (!d) return;
-    // Right/middle drag always orbits; left drag orbits in select mode and on touch.
-    const canOrbit = d.button !== 0 || tool === 'select' || tool === 'layers' || d.touch;
-    if (d.shift) set(pan(camRef.current, dx, dy, h));
-    else if (canOrbit) set(orbit(camRef.current, dx, dy));
+    // Right/middle drag orbits. Left drag orbits in select/layers mode, pans in build tools.
+    const orbitTool = tool === 'select' || tool === 'layers';
+    if (d.shift || (d.button === 0 && !orbitTool && !d.touch))
+      set(pan(camRef.current, dx, dy, h));
+    else set(orbit(camRef.current, dx, dy));
   };
   const onUp = (e: React.PointerEvent) => {
     pointers.current.delete(e.pointerId);
@@ -201,7 +221,7 @@ export function GameView() {
     if (pointers.current.size === 0) drag.current = null;
   };
   const onWheel = (e: React.WheelEvent) =>
-    set(zoomBy(camRef.current, Math.exp(-e.deltaY * 0.0012)));
+    zoomAt(Math.exp(-e.deltaY * 0.002), e.clientX, e.clientY);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -220,15 +240,12 @@ export function GameView() {
         if (st.draft.length) st.cancelDraft();
         else if (st.tool !== 'select') st.setTool('select');
         else st.select(null);
-      } else if (e.key === 'Delete' || e.key === 'Backspace') st.demolishSelected();
+      } else if (e.key === 'Delete' || e.key === 'Backspace') st.requestDelete();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  const changeMountain = () => {
-    if (window.confirm(COPY.game.confirmChange)) useGame.getState().backToSelect();
-  };
   const fullscreen = () => {
     void document.documentElement.requestFullscreen?.();
   };
@@ -306,14 +323,8 @@ export function GameView() {
           >
             +
           </button>
-          <button type="button" className={btn} onClick={() => set(resetCamera())}>
-            {COPY.game.resetView}
-          </button>
           <button type="button" className={btn} onClick={fullscreen}>
             {COPY.game.fullscreen}
-          </button>
-          <button type="button" className={btn} onClick={changeMountain}>
-            {COPY.game.changeMountain}
           </button>
         </div>
       </div>

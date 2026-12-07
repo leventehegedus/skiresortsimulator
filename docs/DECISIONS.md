@@ -16,3 +16,11 @@
 - **No phones (user decision, Release 2):** the app does not run below a short side of 560 css px; `DeviceGate` shows a message instead of mounting it. The 360 px quality bar and the 560 px breakpoint are dropped. Tablets stay supported (breakpoints 1050 / 820; touch placing, orbiting and pinch zoom remain).
 - **Release 2 UI:** under 1050 px (tablets) the drawer and the Resort-intelligence panel overlay the map, start closed, and close when the map is touched. `layers` is a tool (like Inspect, objects stay clickable). Layer styles: elevation, slope, aspect and environment recolour the ground; difficulty, lifts, services and crowding dim it and draw object overlays (wide pistes, rings, crowding tint); snowmaking, water and power tint it and highlight their objects. The weather label is a small threshold function in `lib/sim/weather.ts`.
 - **Autosave** runs after each day, build/demolish and technology purchase (not after every slider move). Social posts are not part of the save; they regenerate in Release 3.
+
+## Usability pass (after Release 2)
+
+- **Free building.** `CONFIG.freeBuilding = true` makes every build cost 0 via `price()` in `src/lib/build/costs.ts`. Daily operating costs, credit and finance still run. Set the flag to `false` to restore prices; stored `cost` on objects follows the flag.
+- **Multiple resorts.** Saves moved from one slot to an index (`alpine-architect-resorts`) plus one entry per resort (`alpine-architect-resort:<id>`). The old single slot is migrated on first home screen load. Resort names live in the index, not in `GameState`, so the save schema is unchanged.
+- **Camera.** Left-drag pans in build tools and orbits in Inspect/Layers; right-drag always orbits. Wheel zooms toward the cursor. `zoomMax` raised from the spec's 2.5 to 4 and the default zoom is 1.3 (bigger map). Reset view and Choose another mountain buttons removed; `0` still resets, "My resorts" is in the Resort modal.
+- **Right panel removed.** Satisfaction, save/export/import and reset moved to the Resort modal. Inspector stays in the Inspect drawer. Pistes and Lifts drawers list built items with select and delete.
+- **Delete asks first.** Every demolish (button, list, Delete key) goes through an in-app "Are you sure?" dialog.

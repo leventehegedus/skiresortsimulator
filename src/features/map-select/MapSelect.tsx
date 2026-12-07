@@ -3,7 +3,7 @@ import { MAPS } from '@/content/maps';
 import { COPY } from '@/content/copy';
 import type { MapId } from '@/lib/config';
 import { useGame } from '@/store/game';
-import { loadLocal, hasLocalSave } from '@/store/persist';
+import { NAME_MAX } from '@/store/persist';
 import { drawPreview, mapIds } from './preview';
 
 function Preview({ id }: { id: MapId }) {
@@ -17,16 +17,10 @@ function Preview({ id }: { id: MapId }) {
 }
 
 export function MapSelect() {
-  const { pickedMap, pick, start, loadState } = useGame();
-  const [error, setError] = useState<string | null>(null);
-  const saved = hasLocalSave();
-  const resume = () => {
-    const r = loadLocal();
-    if (r?.ok) loadState(r.state);
-    else setError(r ? r.error : 'No saved resort found.');
-  };
+  const { pickedMap, pick, start, goHome } = useGame();
+  const [name, setName] = useState('');
   return (
-    <main className="min-h-screen overflow-auto bg-[radial-gradient(ellipse_at_50%_20%,rgba(55,105,129,.45),rgba(5,13,22,.96)_68%)] p-5">
+    <main className="h-screen overflow-auto bg-[radial-gradient(ellipse_at_50%_20%,rgba(55,105,129,.45),rgba(5,13,22,.96)_68%)] p-5">
       <div className="mx-auto max-w-6xl">
         <h1 className="mb-1 text-2xl font-bold">{COPY.mapSelect.title}</h1>
         <p className="mb-5 text-sm text-muted">{COPY.mapSelect.subtitle}</p>
@@ -65,28 +59,31 @@ export function MapSelect() {
           })}
         </div>
         <div className="mt-6 flex flex-wrap items-center gap-3">
+          <label className="flex items-center gap-2 text-sm">
+            {COPY.home.nameLabel}
+            <input
+              value={name}
+              maxLength={NAME_MAX}
+              placeholder={MAPS[pickedMap]?.name}
+              onChange={(e) => setName(e.target.value)}
+              className="rounded-lg border border-white/15 bg-panel-2 px-3 py-2"
+            />
+          </label>
           <button
             type="button"
-            onClick={start}
+            onClick={() => start(name)}
             className="rounded-xl bg-ice-strong px-6 py-3 font-semibold text-bg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ice"
           >
             {COPY.mapSelect.start}
           </button>
-          {saved && (
-            <button
-              type="button"
-              onClick={resume}
-              className="rounded-xl border border-ice-strong px-6 py-3 font-semibold text-ice focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ice"
-            >
-              {COPY.save.continue}
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={goHome}
+            className="rounded-xl border border-ice-strong px-6 py-3 font-semibold text-ice focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ice"
+          >
+            {COPY.home.back}
+          </button>
         </div>
-        {error && (
-          <p role="alert" className="mt-3 text-danger">
-            {error}
-          </p>
-        )}
       </div>
     </main>
   );

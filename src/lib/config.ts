@@ -333,6 +333,8 @@ export const CONFIG = {
     groomingCapacity: 1.15,
   },
   milestonePointsMult: 2,
+  /** Prototype switch: everything the player builds costs 0. Set false to restore prices. */
+  freeBuilding: true,
   render: {
     sceneX: 175,
     sceneZ: 120.3,
@@ -349,12 +351,18 @@ export const CONFIG = {
       pitchMin: 0.16,
       pitchMax: 1.28,
       zoomMin: 0.56,
-      zoomMax: 2.5,
+      zoomMax: 4,
+      defaultZoom: 1.3,
     },
     pick: { point: 24, line: 17, step: 0.42, maxDist: 430, bisect: 15 },
     fog: { startRel: 0.285, spanRel: 0.56, max: 0.46 },
   },
-  save: { version: 1, key: 'alpine-architect-save' },
+  save: {
+    version: 1,
+    key: 'alpine-architect-save',
+    indexKey: 'alpine-architect-resorts',
+    resortPrefix: 'alpine-architect-resort:',
+  },
 } as const;
 
 export type Config = typeof CONFIG;

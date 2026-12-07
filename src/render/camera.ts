@@ -24,7 +24,7 @@ export interface Camera {
 export const defaultCamera = (): Camera => ({
   yaw: C.yaw,
   pitch: C.pitch,
-  zoom: 1,
+  zoom: C.defaultZoom,
   target: [...C.target],
 });
 export const resetCamera = (): Camera => ({ ...defaultCamera(), pitch: C.resetPitch });

@@ -4,6 +4,27 @@ export const COPY = {
     title: 'Tablet or larger screen needed',
     body: 'Alpine Architect is built for tablets, laptops and desktops. It does not run on phones. Open it on a larger screen, or enlarge this window.',
   },
+  home: {
+    title: 'Alpine Architect',
+    subtitle: 'Your ski resorts',
+    empty: 'No resorts yet. Create your first one.',
+    create: 'New ski resort',
+    open: 'Open',
+    delete: 'Delete',
+    day: 'Day',
+    back: '← Back to my resorts',
+    confirmDeleteTitle: 'Delete resort?',
+    confirmDeleteBody: 'This resort and all its progress will be deleted for good.',
+    myResorts: 'My resorts',
+    nameLabel: 'Resort name',
+  },
+  confirm: {
+    title: 'Are you sure?',
+    body: (name: string) => `Delete "${name}"? This cannot be undone and gives no refund.`,
+    yes: 'Yes, delete',
+    no: 'Cancel',
+  },
+  lists: { pistes: 'Pistes', lifts: 'Lifts', none: 'None built yet.', del: 'Delete' },
   mapSelect: {
     title: 'Choose your mountain',
     subtitle: 'Each mountain has its own terrain, climate and challenge.',
@@ -12,12 +33,9 @@ export const COPY = {
   game: {
     noWebgl:
       'This game needs WebGL 2, which your browser or device does not provide. Try a current version of Chrome, Firefox, Safari or Edge.',
-    hint: 'Right-drag to orbit · Shift-drag to pan · wheel to zoom',
-    changeMountain: 'Choose another mountain',
-    confirmChange: 'Changing mountain clears this resort. Continue?',
+    hint: 'Drag to move · right-drag to orbit · wheel to zoom',
     zoomIn: 'Zoom in',
     zoomOut: 'Zoom out',
-    resetView: 'Reset view',
     fullscreen: 'Fullscreen',
   },
   tools: {
@@ -184,12 +202,10 @@ export const COPY = {
     power: 'Power lines and sources highlighted',
   },
   save: {
-    confirmLoad: 'Loading replaces the current resort with your last save. Continue?',
     confirmReset:
       'Reset clears the whole resort: buildings, parks, events, bus, credit and progress. Continue?',
     autosave:
       'The resort saves automatically after each day and each build action, in this browser only.',
-    continue: 'Continue saved resort',
   },
   hud: {
     funds: 'Funds',

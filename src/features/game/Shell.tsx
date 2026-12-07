@@ -4,19 +4,37 @@ import { FinanceModal } from '@/features/finance/FinanceModal';
 import { DraftBox } from '@/features/hud/DraftBox';
 import { Drawer } from '@/features/hud/Drawer';
 import { Rail } from '@/features/hud/Rail';
-import { RightPanel } from '@/features/hud/RightPanel';
+import { ConfirmModal } from '@/features/hud/ConfirmModal';
+import { ResortModal } from '@/features/hud/ResortModal';
 import { Toast } from '@/features/hud/Toast';
 import { TopBar } from '@/features/hud/TopBar';
+import { COPY } from '@/content/copy';
 import { useGame } from '@/store/game';
 import { CONFIG } from '@/lib/config';
 import { GameView } from './GameView';
 
 export function Shell() {
   const [drawer, setDrawer] = useState(() => window.innerWidth >= 1050);
-  const [info, setInfo] = useState(false);
   const running = useGame((s) => s.running);
   const speed = useGame((s) => s.speed);
   const modal = useGame((s) => s.modal);
+  const pending = useGame((s) => s.pendingDelete);
+  const game = useGame((s) => s.game);
+  const cancelDelete = useGame((s) => s.cancelDelete);
+  const confirmDelete = useGame((s) => s.confirmDelete);
+  const delName = pending
+    ? ((
+        {
+          piste: game?.pistes,
+          lift: game?.lifts,
+          cannon: game?.cannons,
+          service: game?.services,
+          park: game?.parks,
+          source: game?.sources,
+          line: game?.lines,
+        }[pending.type] as { id: number; name?: string }[] | undefined
+      )?.find((x) => x.id === pending.id)?.name ?? pending.type)
+    : '';
   // 1x = 5 s per day; 2x and 4x shorten the interval.
   useEffect(() => {
     if (!running) return;
@@ -38,7 +56,7 @@ export function Shell() {
               type="button"
               aria-label="Close panel"
               onClick={() => setDrawer(false)}
-              className="h-10 w-10 bg-panel text-muted min-[1050px]:hidden"
+              className="h-10 w-10 bg-panel text-muted hover:text-ink"
             >
               ×
             </button>
@@ -50,21 +68,12 @@ export function Shell() {
             // On tablets the panels overlay the map, so touching the map puts them away.
             if (window.innerWidth < 1050) {
               setDrawer(false);
-              setInfo(false);
             }
           }}
         >
           <GameView />
           <DraftBox />
           <Toast />
-          <button
-            type="button"
-            aria-expanded={info}
-            onClick={() => setInfo(!info)}
-            className="absolute right-3 top-20 z-30 rounded-lg bg-panel/90 px-3 py-1.5 text-sm min-[1050px]:hidden"
-          >
-            {info ? 'Hide info' : 'Resort info'}
-          </button>
           {!drawer && (
             <button
               type="button"
@@ -75,9 +84,17 @@ export function Shell() {
             </button>
           )}
         </div>
-        <RightPanel open={info} />
         {modal === 'finance' && <FinanceModal />}
         {modal === 'dev' && <DevModal />}
+        {modal === 'resort' && <ResortModal />}
+        {pending && (
+          <ConfirmModal
+            body={COPY.confirm.body(delName)}
+            yes={COPY.confirm.yes}
+            onYes={confirmDelete}
+            onNo={cancelDelete}
+          />
+        )}
       </div>
     </div>
   );

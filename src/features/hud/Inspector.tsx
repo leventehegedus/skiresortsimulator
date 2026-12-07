@@ -6,7 +6,7 @@ import { money } from '@/lib/format';
 import { useGame } from '@/store/game';
 
 export function Inspector() {
-  const { game, selected, renameSelected, demolishSelected } = useGame();
+  const { game, selected, renameSelected, requestDelete } = useGame();
   if (!game || !selected) return <p className="text-sm text-muted">{COPY.inspector.none}</p>;
   const id = selected.id;
   let canDemolish = true,
@@ -101,13 +101,13 @@ export function Inspector() {
       {canDemolish && (
         <button
           type="button"
-          onClick={demolishSelected}
+          onClick={() => requestDelete()}
           className="rounded-lg border border-danger/60 px-3 py-1.5 text-sm font-semibold text-danger focus-visible:outline focus-visible:outline-2 focus-visible:outline-danger"
         >
           {COPY.inspector.demolish}
         </button>
       )}
-      <p className="text-xs text-muted">{COPY.inspector.demolishNote}</p>
+      
     </div>
   );
 }

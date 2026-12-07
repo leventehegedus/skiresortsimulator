@@ -10,7 +10,7 @@ import type { HeightField } from '../terrain/elevation';
 import { coverPurchase } from '../sim/credit';
 import { planLine, removeSource } from '../utilities/network';
 import type { GameState, Point, UtilityKind } from '../types';
-import { cannonRadius, isUnlocked, liftCost } from './costs';
+import { cannonRadius, isUnlocked, liftCost, price } from './costs';
 import { inWorld, validateRoute } from './placement';
 import { makePiste, routeLengthKm } from './piste';
 
@@ -27,7 +27,8 @@ const NOPAY = 'Not enough funds, even with the recovery credit.';
 export function buildPiste(s: GameState, field: HeightField, pts: Point[], name?: string): Result {
   const v = validateRoute(pts);
   if (!v.ok) return fail(v.reason);
-  const p = makePiste(s.nextId, name ?? `Piste ${s.pistes.length + 1}`, pts, field);
+  const p0 = makePiste(s.nextId, name ?? `Piste ${s.pistes.length + 1}`, pts, field);
+  const p = { ...p0, cost: price(p0.cost) };
   const paid = pay(s, p.cost);
   return paid
     ? { ok: true, state: { ...paid, pistes: [...s.pistes, p], nextId: s.nextId + 1 } }
@@ -39,7 +40,7 @@ export function buildLift(s: GameState, kind: LiftKey, pts: Point[], name?: stri
   const v = validateRoute(pts);
   if (!v.ok) return fail(v.reason);
   const km = routeLengthKm(pts),
-    cost = liftCost(kind, km);
+    cost = price(liftCost(kind, km));
   const paid = pay(s, cost);
   if (!paid) return fail(NOPAY);
   const lift = {
@@ -55,7 +56,7 @@ export function buildLift(s: GameState, kind: LiftKey, pts: Point[], name?: stri
 }
 export function buildCannon(s: GameState, kind: CannonKey, at: Point, name?: string): Result {
   if (!inWorld(at)) return fail('Outside the map.');
-  const cost = CONFIG.cannons[kind].cost,
+  const cost = price(CONFIG.cannons[kind].cost),
     paid = pay(s, cost);
   if (!paid) return fail(NOPAY);
   const c = {
@@ -73,14 +74,15 @@ export function buildService(s: GameState, kind: ServiceKey, at: Point, name?: s
   const d = CONFIG.services[kind];
   if (!isUnlocked(d.unlock, s.unlocked))
     return fail('Unlock this facility in the development tree first.');
-  const paid = pay(s, d.cost);
+  const cost = price(d.cost),
+    paid = pay(s, cost);
   if (!paid) return fail(NOPAY);
   const x = {
     id: s.nextId,
     name: name ?? `${kind} ${s.services.length + 1}`,
     kind,
     ...at,
-    cost: d.cost,
+    cost,
   };
   return { ok: true, state: { ...paid, services: [...s.services, x], nextId: s.nextId + 1 } };
 }
@@ -88,7 +90,8 @@ export function buildPark(s: GameState, kind: ParkKey, at: Point): Result {
   if (!inWorld(at)) return fail('Outside the map.');
   const d = CONFIG.parks[kind];
   if (!isUnlocked(d.unlock, s.unlocked)) return fail('Unlock this snowpark first.');
-  const paid = pay(s, d.cost);
+  const cost = price(d.cost),
+    paid = pay(s, cost);
   if (!paid) return fail(NOPAY);
   return {
     ok: true,
@@ -96,7 +99,7 @@ export function buildPark(s: GameState, kind: ParkKey, at: Point): Result {
       ...paid,
       parks: [
         ...s.parks,
-        { id: s.nextId, name: `Park ${s.parks.length + 1}`, kind, ...at, cost: d.cost },
+        { id: s.nextId, name: `Park ${s.parks.length + 1}`, kind, ...at, cost },
       ],
       nextId: s.nextId + 1,
     },
@@ -113,7 +116,7 @@ export function buildSource(
   if (plant && !isUnlocked(plant.unlock, s.unlocked))
     return fail('Unlock this plant in the development tree first.');
   const def = plant ?? (kind === 'reservoir' ? u.reservoir : u.substation);
-  const paid = pay(s, def.cost);
+  const paid = pay(s, price(def.cost));
   if (!paid) return fail(NOPAY);
   const src = {
     id: s.nextId,
@@ -122,7 +125,7 @@ export function buildSource(
     ...at,
     capacity: def.capacity,
     builtIn: false,
-    cost: def.cost,
+    cost: price(def.cost),
     ...(plant ? { plant: kind as PlantKey } : {}),
   };
   return { ok: true, state: { ...paid, sources: [...s.sources, src], nextId: s.nextId + 1 } };
@@ -130,14 +133,14 @@ export function buildSource(
 export function buildLine(s: GameState, kind: UtilityKind, pts: Point[]): Result {
   const plan = planLine(s, kind, pts);
   if (!plan.ok) return fail(plan.reason);
-  const paid = pay(s, plan.cost);
+  const paid = pay(s, price(plan.cost));
   if (!paid) return fail(NOPAY);
   const line = {
     id: s.nextId,
     kind,
     points: pts,
     lengthKm: plan.lengthKm,
-    cost: plan.cost,
+    cost: price(plan.cost),
     sourceId: plan.sourceId,
   };
   return { ok: true, state: { ...paid, lines: [...s.lines, line], nextId: s.nextId + 1 } };

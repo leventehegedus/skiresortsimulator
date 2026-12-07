@@ -36,14 +36,14 @@ export function Rail({ onToggleDrawer }: { onToggleDrawer: () => void }) {
         );
       })}
       <div className="mt-auto flex flex-col gap-1">
-        {(['finance', 'dev'] as const).map((m) => (
+        {(['finance', 'dev', 'resort'] as const).map((m) => (
           <button
             key={m}
             type="button"
             onClick={() => setModal(m)}
             className="mx-1 rounded-lg px-1 py-3 text-[11px] font-semibold text-muted hover:bg-panel-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ice"
           >
-            {m === 'finance' ? 'Finance' : 'Develop'}
+            {m === 'finance' ? 'Finance' : m === 'dev' ? 'Develop' : 'Resort'}
           </button>
         ))}
       </div>

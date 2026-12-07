@@ -32,7 +32,7 @@ import { newGame } from '@/lib/state';
 import type { Budgets, GameState, Point } from '@/lib/types';
 import { findSource } from '@/lib/utilities/network';
 import { MILESTONES } from '@/content/development';
-import { loadLocal, saveLocal } from './persist';
+import { loadResort, newResortId, renameResort, saveResort } from './persist';
 import { getTerrain } from './terrain';
 
 export type Tool =
@@ -62,14 +62,16 @@ export type Layer =
   | 'crowding'
   | 'water'
   | 'power';
-export type Modal = 'finance' | 'dev' | null;
+export type Modal = 'finance' | 'dev' | 'resort' | null;
 interface Toast {
   id: number;
   text: string;
 }
 
 interface Store {
-  screen: 'select' | 'game';
+  screen: 'home' | 'select' | 'game';
+  resortId: string | null;
+  pendingDelete: Ref | null;
   pickedMap: MapId;
   game: GameState | null;
   tool: Tool;
@@ -85,8 +87,12 @@ interface Store {
   modal: Modal;
   layer: Layer;
   pick: (id: MapId) => void;
-  start: () => void;
-  backToSelect: () => void;
+  start: (name?: string) => void;
+  goHome: () => void;
+  openSelect: () => void;
+  openResort: (id: string) => string | null;
+  requestDelete: (r?: Ref | null) => void;
+  cancelDelete: () => void;
   setTool: (t: Tool) => void;
   setKind: (
     patch: Partial<Pick<Store, 'liftKind' | 'cannonKind' | 'serviceKind' | 'plantKind'>>,
@@ -96,7 +102,7 @@ interface Store {
   cancelDraft: () => void;
   finishDraft: () => void;
   select: (r: Ref | null) => void;
-  demolishSelected: () => void;
+  confirmDelete: () => void;
   renameSelected: (name: string) => void;
   say: (text: string) => void;
   toggleRun: () => void;
@@ -108,8 +114,7 @@ interface Store {
   setModal: (m: Modal) => void;
   setLayer: (l: Layer) => void;
   saveNow: () => void;
-  loadSaved: () => boolean;
-  loadState: (g: GameState) => void;
+  loadState: (g: GameState, id?: string) => void;
   reset: () => void;
 }
 
@@ -141,12 +146,20 @@ export const useGame = create<Store>((set, get) => {
       COPY.toast.built(label, money(cost)) +
         (drawn > 0 ? ` · ${COPY.toast.credit(money(drawn))}` : ''),
     );
-    saveLocal(next);
+    persist(next);
     return true;
   };
 
+  const persist = (g: GameState): boolean => {
+    const id = get().resortId ?? newResortId();
+    if (get().resortId === null) set({ resortId: id });
+    return saveResort(id, g);
+  };
+
   return {
-    screen: 'select',
+    screen: 'home',
+    resortId: null,
+    pendingDelete: null,
     pickedMap: 'hochgrat',
     game: null,
     ...fresh,
@@ -156,10 +169,35 @@ export const useGame = create<Store>((set, get) => {
     serviceKind: 'skiSchool',
     plantKind: 'hydro',
     pick: (id) => set({ pickedMap: id }),
-    start: () => set({ screen: 'game', game: newGame(get().pickedMap), ...fresh }),
-    // Changing mountain clears all state (confirmation is the caller's job).
-    backToSelect: () => set({ screen: 'select', game: null, ...fresh }),
-    reset: () => set({ game: newGame(get().game!.mapId), ...fresh }),
+    start: (name) => {
+      const game = newGame(get().pickedMap),
+        id = newResortId();
+      set({ screen: 'game', game, resortId: id, ...fresh });
+      persist(game);
+      if (name) renameResort(id, name);
+    },
+    goHome: () => {
+      const g = get().game;
+      if (g) persist(g);
+      set({ screen: 'home', game: null, resortId: null, ...fresh });
+    },
+    openSelect: () => set({ screen: 'select' }),
+    openResort: (id) => {
+      const r = loadResort(id);
+      if (!r.ok) return r.error;
+      get().loadState(r.state, id);
+      return null;
+    },
+    requestDelete: (ref) => {
+      const sel = ref ?? get().selected;
+      if (sel) set({ pendingDelete: sel });
+    },
+    cancelDelete: () => set({ pendingDelete: null }),
+    reset: () => {
+      const game = newGame(get().game!.mapId);
+      set({ game, ...fresh });
+      persist(game);
+    },
     setTool: (tool) =>
       set({ tool, draft: [], selected: tool === 'select' ? get().selected : null }),
     setKind: (patch) => set(patch),
@@ -239,8 +277,9 @@ export const useGame = create<Store>((set, get) => {
       if (get().draft.length === 0) set({ tool: 'select' });
     },
 
-    demolishSelected: () => {
-      const { game, selected } = get();
+    confirmDelete: () => {
+      const { game, pendingDelete: selected } = get();
+      set({ pendingDelete: null });
       if (!game || !selected) return;
       const r = demolish(game, selected.type, selected.id);
       if (!r.ok) {
@@ -257,9 +296,9 @@ export const useGame = create<Store>((set, get) => {
         line: game.lines,
       };
       const name = pools[selected.type].find((x) => x.id === selected.id)?.name ?? selected.type;
-      set({ game: r.state, selected: null });
+      set({ game: r.state, selected: get().selected?.id === selected.id ? null : get().selected });
       get().say(COPY.toast.removed(name));
-      saveLocal(r.state);
+      persist(r.state);
     },
     renameSelected: (name) => {
       const { game, selected } = get();
@@ -286,7 +325,7 @@ export const useGame = create<Store>((set, get) => {
       }
       const { state, result, newMilestones } = stepDay(g, Math.random);
       set({ game: state });
-      saveLocal(state);
+      persist(state);
       const sign = result.profit >= 0 ? '+' : '-';
       get().say(
         newMilestones.length
@@ -317,31 +356,19 @@ export const useGame = create<Store>((set, get) => {
         return;
       }
       set({ game: r.state });
-      saveLocal(r.state);
+      persist(r.state);
       get().say('Technology unlocked · new options added to construction tools.');
     },
 
     saveNow: () => {
       const g = get().game;
       if (g)
-        get().say(
-          saveLocal(g) ? 'Resort saved.' : 'Could not save: browser storage is unavailable.',
-        );
+        get().say(persist(g) ? 'Resort saved.' : 'Could not save: browser storage is unavailable.');
     },
-    loadSaved: () => {
-      const r = loadLocal();
-      if (!r) {
-        get().say('No saved resort found.');
-        return false;
-      }
-      if (!r.ok) {
-        get().say(r.error);
-        return false;
-      }
-      get().loadState(r.state);
-      return true;
+    loadState: (g, id) => {
+      set({ screen: 'game', game: g, pickedMap: g.mapId, resortId: id ?? newResortId(), ...fresh });
+      persist(g);
     },
-    loadState: (g) => set({ screen: 'game', game: g, pickedMap: g.mapId, ...fresh }),
   };
 });
 

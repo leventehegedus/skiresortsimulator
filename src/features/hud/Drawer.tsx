@@ -77,17 +77,18 @@ export function Drawer() {
           <p className="text-xs text-muted">
             Cost: {money(CONFIG.piste.minCost)} minimum, {money(CONFIG.piste.perKm)} per km.
           </p>
-          <div className="text-[11px] uppercase tracking-wide text-muted">
-            Pistes ({g.pistes.length})
-          </div>
-          <ul className="space-y-1 text-sm">
-            {g.pistes.map((p) => (
-              <li key={p.id}>
-                {p.name} · {p.lengthKm.toFixed(1)} km · {p.rating}
-              </li>
-            ))}
-          </ul>
         </section>
+      )}
+      {tool === 'piste' && (
+        <BuiltList
+          title={COPY.lists.pistes}
+          type="piste"
+          items={g.pistes.map((p) => ({
+            id: p.id,
+            name: p.name,
+            meta: `${p.lengthKm.toFixed(1)} km · ${DIFFICULTY_LABELS[p.rating]}`,
+          }))}
+        />
       )}
 
       {tool === 'lift' && (
@@ -101,6 +102,18 @@ export function Drawer() {
           value={s.liftKind}
           unlocked={g.unlocked}
           onPick={(k) => s.setKind({ liftKind: k })}
+        />
+      )}
+
+      {tool === 'lift' && (
+        <BuiltList
+          title={COPY.lists.lifts}
+          type="lift"
+          items={g.lifts.map((l) => ({
+            id: l.id,
+            name: l.name,
+            meta: `${LIFT_LABELS[l.kind]} · ${l.lengthKm.toFixed(1)} km`,
+          }))}
         />
       )}
 
@@ -138,6 +151,51 @@ export function Drawer() {
 
       {tool === 'select' && <Inspector />}
     </aside>
+  );
+}
+
+/** Built pistes or lifts: click to select on the map, button to delete (asks first). */
+function BuiltList(props: {
+  title: string;
+  type: 'piste' | 'lift';
+  items: { id: number; name: string; meta: string }[];
+}) {
+  const { selected, select, requestDelete } = useGame();
+  return (
+    <section aria-label={props.title} className="space-y-2">
+      <div className="text-[11px] uppercase tracking-wide text-muted">
+        {props.title} ({props.items.length})
+      </div>
+      {props.items.length === 0 && <p className="text-sm text-muted">{COPY.lists.none}</p>}
+      <ul className="space-y-1">
+        {props.items.map((it) => {
+          const on = selected?.type === props.type && selected.id === it.id;
+          return (
+            <li key={it.id} className="flex gap-1">
+              <button
+                type="button"
+                aria-pressed={on}
+                onClick={() => select({ type: props.type, id: it.id })}
+                className={`${row(on, false)} flex-1`}
+              >
+                <span>
+                  <strong className="block">{it.name}</strong>
+                  <span className="text-xs text-muted">{it.meta}</span>
+                </span>
+              </button>
+              <button
+                type="button"
+                aria-label={`${COPY.lists.del} ${it.name}`}
+                onClick={() => requestDelete({ type: props.type, id: it.id })}
+                className="rounded-xl border border-danger/60 px-3 text-sm font-semibold text-danger focus-visible:outline focus-visible:outline-2 focus-visible:outline-danger"
+              >
+                ×
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
   );
 }
 
@@ -201,15 +259,6 @@ function Utilities() {
         {money(CONFIG.utilityLine.perKmWater)} (water) or {money(CONFIG.utilityLine.perKmPower)}{' '}
         (power) per km.
       </p>
-      <button
-        type="button"
-        onClick={() => {
-          if (window.confirm(COPY.game.confirmChange)) s.backToSelect();
-        }}
-        className="w-full rounded-xl border border-white/15 px-3 py-2 text-sm font-semibold hover:bg-panel-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ice"
-      >
-        {COPY.game.changeMountain}
-      </button>
     </section>
   );
 }

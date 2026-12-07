@@ -1,9 +1,14 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
+
+const newResort = async (page: Page) => {
+  await page.getByRole('button', { name: 'New ski resort' }).click();
+};
 
 test('choose a mountain, build a lift and a piste, demolish', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('/');
+  await newResort(page);
   await page.getByRole('radio', { name: /Silberkamm/ }).click();
   await page.getByRole('button', { name: /Start building resort/ }).click();
   const canvas = page.locator('canvas').first();
@@ -23,17 +28,26 @@ test('choose a mountain, build a lift and a piste, demolish', async ({ page }) =
   await page.mouse.click(cx - 40, cy + 100);
   await page.getByRole('button', { name: 'Finish' }).click();
 
-  const infra = page.getByLabel('Resort intelligence');
-  await expect(infra).toContainText('Pistes1');
-  await expect(infra).toContainText('Lifts1');
+  await page.getByRole('button', { name: 'Lifts', exact: true }).click();
+  await expect(page.getByRole('region', { name: 'Lifts' })).toContainText('(1)');
+  await page.getByRole('button', { name: 'Pistes', exact: true }).click();
+  const pistes = page.getByRole('region', { name: 'Pistes' });
+  await expect(pistes).toContainText('(1)');
 
-  await page.getByRole('button', { name: 'Demolish' }).first().click();
-  await expect(infra).toContainText('Pistes0');
+  // Delete asks first: cancel keeps the piste, confirm removes it.
+  await pistes.getByRole('button', { name: /^Delete/ }).click();
+  await expect(page.getByRole('dialog', { name: 'Are you sure?' })).toBeVisible();
+  await page.getByRole('button', { name: 'Cancel' }).click();
+  await expect(pistes).toContainText('(1)');
+  await pistes.getByRole('button', { name: /^Delete/ }).click();
+  await page.getByRole('button', { name: 'Yes, delete' }).click();
+  await expect(pistes).toContainText('(0)');
   expect(errors).toEqual([]);
 });
 
 test('cannons build, locked services refuse, Esc and Delete work', async ({ page }) => {
   await page.goto('/');
+  await newResort(page);
   await page.getByRole('button', { name: /Start building resort/ }).click();
   const box = (await page.locator('canvas').first().boundingBox())!;
   const cx = box.x + box.width / 2,
@@ -51,20 +65,24 @@ test('cannons build, locked services refuse, Esc and Delete work', async ({ page
   await page.getByRole('button', { name: 'Inspect', exact: true }).click();
   await page.mouse.click(cx, cy + 60);
   await page.keyboard.press('Delete');
-  await expect(page.getByLabel('Resort intelligence')).toContainText('Snow cannons0');
+  await expect(page.getByRole('dialog', { name: 'Are you sure?' })).toBeVisible();
+  await page.getByRole('button', { name: 'Yes, delete' }).click();
+  await expect(page.getByRole('status').filter({ hasText: /removed|demolished/i })).toBeVisible();
 });
 
 test('phones get a message instead of the game; tablets get the game', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
   await expect(page.getByRole('alert')).toContainText('Tablet or larger');
-  await expect(page.getByRole('radio')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'New ski resort' })).toHaveCount(0);
   await page.setViewportSize({ width: 820, height: 1180 });
+  await newResort(page);
   await expect(page.getByRole('radio')).toHaveCount(5);
 });
 
 test('utility lines must start at a source', async ({ page }) => {
   await page.goto('/');
+  await newResort(page);
   await page.getByRole('button', { name: /Start building resort/ }).click();
   const box = (await page.locator('canvas').first().boundingBox())!;
   await page.getByRole('button', { name: 'Utilities', exact: true }).click();
@@ -77,6 +95,7 @@ test('utility lines must start at a source', async ({ page }) => {
 
 test('run days at 4x, change a budget, read the finance modal', async ({ page }) => {
   await page.goto('/');
+  await newResort(page);
   await page.getByRole('button', { name: /Start building resort/ }).click();
   const box = (await page.locator('canvas').first().boundingBox())!;
   const cx = box.x + box.width / 2,
@@ -111,6 +130,7 @@ test('run days at 4x, change a budget, read the finance modal', async ({ page })
 
 test('every map layer changes the picture; development modal opens', async ({ page }) => {
   await page.goto('/');
+  await newResort(page);
   await page.getByRole('button', { name: /Start building resort/ }).click();
   const canvas = page.locator('canvas').first();
   await page.getByRole('button', { name: 'Layers', exact: true }).click();
@@ -145,6 +165,7 @@ test('every map layer changes the picture; development modal opens', async ({ pa
 
 test('smoke: build, run a day, save, reload, load', async ({ page }) => {
   await page.goto('/');
+  await newResort(page);
   await page.getByRole('button', { name: /Start building resort/ }).click();
   const box = (await page.locator('canvas').first().boundingBox())!;
   const cx = box.x + box.width / 2,
@@ -162,23 +183,29 @@ test('smoke: build, run a day, save, reload, load', async ({ page }) => {
   await expect(page.locator('header').first()).toContainText('Day2', { timeout: 6000 });
   await page.getByRole('button', { name: 'Pause' }).click();
 
-  page.once('dialog', (d) => void d.accept());
   await page.reload();
-  await page.getByRole('button', { name: 'Continue saved resort' }).click();
+  await page.getByRole('button', { name: 'Open' }).first().click();
   await expect(page.locator('header').first()).toContainText('Day2');
-  await expect(page.getByLabel('Resort intelligence')).toContainText('Pistes1');
+  await page.getByRole('button', { name: 'Pistes', exact: true }).click();
+  await expect(page.getByRole('region', { name: 'Pistes' })).toContainText('(1)');
 });
 
 test('a corrupt save shows an error and does not crash', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('/');
-  await page.evaluate(() =>
-    localStorage.setItem('alpine-architect-save', '{"version":1,"state":{broken'),
-  );
+  await page.evaluate(() => {
+    localStorage.setItem(
+      'alpine-architect-resorts',
+      '[{"id":"x","mapId":"hochgrat","day":3,"updatedAt":1}]',
+    );
+    localStorage.setItem('alpine-architect-resort:x', '{"version":1,"state":{broken');
+  });
   await page.reload();
-  await page.getByRole('button', { name: 'Continue saved resort' }).click();
+  await page.getByRole('button', { name: 'Open' }).click();
   await expect(page.getByRole('alert')).toContainText('save file');
-  await expect(page.getByRole('radio')).toHaveCount(5);
+  await page.getByRole('button', { name: 'Delete Hochgrat' }).click();
+  await page.getByRole('button', { name: 'Yes, delete' }).click();
+  await expect(page.getByRole('button', { name: 'Open' })).toHaveCount(0);
   expect(errors).toEqual([]);
 });
