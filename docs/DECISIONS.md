@@ -24,3 +24,7 @@
 - **Camera.** Left-drag pans in build tools and orbits in Inspect/Layers; right-drag always orbits. Wheel zooms toward the cursor. `zoomMax` raised from the spec's 2.5 to 4 and the default zoom is 1.3 (bigger map). Reset view and Choose another mountain buttons removed; `0` still resets, "My resorts" is in the Resort modal.
 - **Right panel removed.** Satisfaction, save/export/import and reset moved to the Resort modal. Inspector stays in the Inspect drawer. Pistes and Lifts drawers list built items with select and delete.
 - **Delete asks first.** Every demolish (button, list, Delete key) goes through an in-app "Are you sure?" dialog.
+
+## Visual language (restyle)
+
+Restyled to match the reference site the user named: light theme (white `#fff`, ink `#212020`, accent blue `#254fa0`, grey `#dedede`), black hairline borders, near-square corners, black primary buttons. Body font Space Mono, self-hosted via `@fontsource/space-mono` (no network calls). The reference's heading face (halyard-micro, Adobe Fonts) is proprietary, so headings use a Helvetica Neue bold stack with the same -0.05em tracking. Done by remapping the Tailwind tokens in `tailwind.config.js`; the 3D scene colours are unchanged.

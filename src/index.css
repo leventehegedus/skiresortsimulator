@@ -11,3 +11,9 @@ body {
   @apply bg-bg text-ink font-sans;
   margin: 0;
 }
+h1,
+h2,
+h3 {
+  @apply font-display;
+  letter-spacing: -0.05em;
+}

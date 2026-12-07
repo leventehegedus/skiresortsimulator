@@ -60,7 +60,7 @@ export function Modal({
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className={`max-h-[92vh] w-full overflow-y-auto rounded-2xl border border-white/10 bg-panel p-5 shadow-2xl ${wide ? 'max-w-5xl' : 'max-w-3xl'}`}
+        className={`max-h-[92vh] w-full overflow-y-auto rounded-2xl border border-ink/20 bg-panel p-5 shadow-2xl ${wide ? 'max-w-5xl' : 'max-w-3xl'}`}
       >
         <div className="mb-4 flex items-center justify-between">
           <h2 className="text-xl font-bold">{title}</h2>

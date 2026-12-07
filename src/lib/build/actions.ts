@@ -97,10 +97,7 @@ export function buildPark(s: GameState, kind: ParkKey, at: Point): Result {
     ok: true,
     state: {
       ...paid,
-      parks: [
-        ...s.parks,
-        { id: s.nextId, name: `Park ${s.parks.length + 1}`, kind, ...at, cost },
-      ],
+      parks: [...s.parks, { id: s.nextId, name: `Park ${s.parks.length + 1}`, kind, ...at, cost }],
       nextId: s.nextId + 1,
     },
   };

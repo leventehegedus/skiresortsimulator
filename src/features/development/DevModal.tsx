@@ -25,7 +25,7 @@ export function DevModal() {
           return (
             <li
               key={m.id}
-              className={`rounded-xl border p-3 text-sm ${done ? 'border-green/50 bg-panel-3' : 'border-white/10 bg-panel-2'}`}
+              className={`rounded-xl border p-3 text-sm ${done ? 'border-green/50 bg-panel-3' : 'border-ink/20 bg-panel-2'}`}
             >
               <div className="flex justify-between gap-2">
                 <strong>{m.name}</strong>
@@ -64,7 +64,7 @@ export function DevModal() {
               return (
                 <div
                   key={n.id}
-                  className={`rounded-xl border p-3 text-sm ${has ? 'border-green/50 bg-panel-3' : 'border-white/10 bg-panel-2'} ${!has && !ready ? 'opacity-60' : ''}`}
+                  className={`rounded-xl border p-3 text-sm ${has ? 'border-green/50 bg-panel-3' : 'border-ink/20 bg-panel-2'} ${!has && !ready ? 'opacity-60' : ''}`}
                 >
                   <div className="flex justify-between gap-2">
                     <strong>{n.name}</strong>

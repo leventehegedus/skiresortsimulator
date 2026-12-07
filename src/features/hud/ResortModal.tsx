@@ -17,7 +17,7 @@ export function ResortModal() {
             maxLength={NAME_MAX}
             onBlur={(e) => renameResort(resortId, e.currentTarget.value)}
             onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
-            className="rounded-lg border border-white/15 bg-panel-2 px-3 py-2"
+            className="rounded-lg border border-ink/30 bg-panel-2 px-3 py-2"
           />
         </label>
       )}

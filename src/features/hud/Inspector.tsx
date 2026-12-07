@@ -85,16 +85,13 @@ export function Inspector() {
           onKeyDown={(e) => {
             if (e.key === 'Enter') e.currentTarget.blur();
           }}
-          className="mt-1 w-full rounded-lg border border-white/15 bg-panel-2 px-2 py-1.5 text-sm"
+          className="mt-1 w-full rounded-lg border border-ink/30 bg-panel-2 px-2 py-1.5 text-sm"
         />
       </div>
       <p className="text-sm">{detail}</p>
       {cost > 0 && <p className="text-xs text-muted">Built for {money(cost)}</p>}
       {offline && (
-        <p
-          role="status"
-          className="rounded-lg bg-[rgba(237,140,131,.16)] px-2 py-1.5 text-xs text-danger"
-        >
+        <p role="status" className="rounded-lg bg-danger/10 px-2 py-1.5 text-xs text-danger">
           {COPY.inspector.offline}
         </p>
       )}
@@ -107,7 +104,6 @@ export function Inspector() {
           {COPY.inspector.demolish}
         </button>
       )}
-      
     </div>
   );
 }

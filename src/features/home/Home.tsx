@@ -13,7 +13,7 @@ export function Home() {
   const btn =
     'rounded-lg px-4 py-2 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ice';
   return (
-    <main className="h-full overflow-auto bg-[radial-gradient(ellipse_at_50%_20%,rgba(55,105,129,.45),rgba(5,13,22,.96)_68%)] p-5">
+    <main className="h-full overflow-auto bg-bg p-5">
       <div className="mx-auto max-w-3xl">
         <h1 className="text-3xl font-bold">{COPY.home.title}</h1>
         <p className="mb-5 text-sm text-muted">{COPY.home.subtitle}</p>
@@ -31,7 +31,7 @@ export function Home() {
             return (
               <li
                 key={e.id}
-                className="flex items-center justify-between gap-3 rounded-2xl border border-white/10 bg-panel p-4"
+                className="flex items-center justify-between gap-3 rounded-2xl border border-ink/20 bg-panel p-4"
               >
                 <div>
                   <input

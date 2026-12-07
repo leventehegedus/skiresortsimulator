@@ -204,8 +204,7 @@ export function GameView() {
     if (!d) return;
     // Right/middle drag orbits. Left drag orbits in select/layers mode, pans in build tools.
     const orbitTool = tool === 'select' || tool === 'layers';
-    if (d.shift || (d.button === 0 && !orbitTool && !d.touch))
-      set(pan(camRef.current, dx, dy, h));
+    if (d.shift || (d.button === 0 && !orbitTool && !d.touch)) set(pan(camRef.current, dx, dy, h));
     else set(orbit(camRef.current, dx, dy));
   };
   const onUp = (e: React.PointerEvent) => {
@@ -253,7 +252,7 @@ export function GameView() {
     void document.documentElement.requestFullscreen?.();
   };
   const btn =
-    'rounded-lg bg-[rgba(248,252,250,.88)] px-3 py-2 text-sm font-semibold text-[#294354] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ice-strong';
+    'rounded-lg bg-white/90 border border-ink/20 px-3 py-2 text-sm font-semibold text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ice-strong';
 
   if (failed)
     return (
@@ -282,33 +281,30 @@ export function GameView() {
         className="pointer-events-none absolute inset-0 h-full w-full"
         aria-hidden="true"
       />
-      <div className="pointer-events-none absolute left-3 top-3 flex max-w-[calc(100%-6rem)] flex-wrap gap-2 text-xs font-semibold text-[#294354]">
-        <span className="rounded-full bg-[rgba(248,252,250,.88)] px-3 py-1">
+      <div className="pointer-events-none absolute left-3 top-3 flex max-w-[calc(100%-6rem)] flex-wrap gap-2 text-xs font-semibold text-ink">
+        <span className="rounded-full bg-white/90 border border-ink/20 px-3 py-1">
           {map.name} · {map.region}
         </span>
-        <span className="rounded-full bg-[rgba(248,252,250,.88)] px-3 py-1">
+        <span className="rounded-full bg-white/90 border border-ink/20 px-3 py-1">
           {weatherLabel(game.weather)} · {game.weather.temp.toFixed(1)} °C · wind{' '}
           {game.weather.wind} km/h · snow {Math.round(game.snowCm)} cm
         </span>
         {cursor && (
-          <span className="rounded-full bg-[rgba(248,252,250,.88)] px-3 py-1">
+          <span className="rounded-full bg-white/90 border border-ink/20 px-3 py-1">
             {Math.round(cursor.e)} m
           </span>
         )}
       </div>
       <div className="absolute inset-x-3 bottom-3 flex flex-wrap items-end justify-between gap-2">
-        <div className="flex min-w-0 max-w-full items-end gap-3 text-xs font-semibold text-[#294354]">
-          <span className="rounded-2xl bg-[rgba(248,252,250,.88)] px-3 py-1">
+        <div className="flex min-w-0 max-w-full items-end gap-3 text-xs font-semibold text-ink">
+          <span className="rounded-2xl bg-white/90 border border-ink/20 px-3 py-1">
             {COPY.tools[tool].hint}
           </span>
-          <span className="hidden rounded-2xl bg-[rgba(248,252,250,.88)] px-3 py-1 md:inline">
+          <span className="hidden rounded-2xl bg-white/90 border border-ink/20 px-3 py-1 md:inline">
             {COPY.game.hint}
           </span>
           <span aria-label={`Scale ${bar.label}`} className="flex shrink-0 flex-col items-start">
-            <span
-              style={{ width: bar.px }}
-              className="h-1.5 border-x-2 border-b-2 border-[#294354]"
-            />
+            <span style={{ width: bar.px }} className="h-1.5 border-x-2 border-b-2 border-ink" />
             <span>{bar.label}</span>
           </span>
         </div>

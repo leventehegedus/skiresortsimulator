@@ -8,11 +8,11 @@ import { useGame } from '@/store/game';
 const Stat = ({ label, value }: { label: string; value: string }) => (
   <div className="flex shrink-0 flex-col leading-tight">
     <span className="text-[11px] uppercase tracking-wide text-muted">{label}</span>
-    <strong className="text-sm">{value}</strong>
+    <strong className="text-xs">{value}</strong>
   </div>
 );
 const btn =
-  'shrink-0 rounded-lg px-3 py-1.5 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-ice';
+  'shrink-0 rounded-lg px-2.5 py-1.5 text-xs font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-ice';
 
 export function TopBar() {
   const { game: g, running, speed, toggleRun, setSpeed, setModal } = useGame();
@@ -20,7 +20,7 @@ export function TopBar() {
   const map = MAPS[g.mapId]!;
   const pisteKm = g.pistes.reduce((a, p) => a + p.lengthKm, 0);
   return (
-    <header className="flex h-14 shrink-0 items-center gap-4 overflow-x-auto border-b border-white/10 bg-panel px-4">
+    <header className="flex h-14 shrink-0 items-center gap-3 overflow-x-auto text-xs border-b border-ink/20 bg-panel px-4">
       <div className="shrink-0">
         <div className="text-sm font-bold text-ice">Alpine Architect</div>
         <div className="text-[11px] text-muted">
@@ -63,7 +63,7 @@ export function TopBar() {
               role="radio"
               aria-checked={speed === n}
               onClick={() => setSpeed(n)}
-              className={`px-2.5 py-1.5 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-ice ${speed === n ? 'bg-ice-strong text-bg' : ''}`}
+              className={`px-2 py-1.5 text-xs focus-visible:outline focus-visible:outline-2 focus-visible:outline-ice ${speed === n ? 'bg-ice-strong text-bg' : ''}`}
             >
               {n}×
             </button>

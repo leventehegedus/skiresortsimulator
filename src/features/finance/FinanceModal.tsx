@@ -67,7 +67,7 @@ export function FinanceModal() {
                   <td className="text-right text-danger">−{money(v)}</td>
                 </tr>
               ))}
-              <tr className="border-t border-white/10">
+              <tr className="border-t border-ink/20">
                 <th scope="row" className="pt-1 text-left">
                   Expected profit
                 </th>

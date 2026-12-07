@@ -16,7 +16,7 @@ export function Rail({ onToggleDrawer }: { onToggleDrawer: () => void }) {
   return (
     <nav
       aria-label="Tools"
-      className="flex w-[66px] shrink-0 flex-col items-stretch gap-1 border-r border-white/10 bg-panel py-2"
+      className="flex w-[66px] shrink-0 flex-col items-stretch gap-1 border-r border-ink/20 bg-panel py-2"
     >
       {ITEMS.map((it) => {
         const on = it.tool === 'waterLine' ? UTILITY_TOOLS.includes(tool) : tool === it.tool;

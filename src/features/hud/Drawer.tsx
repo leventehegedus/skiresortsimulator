@@ -16,7 +16,7 @@ import type { PlantKey } from '@/lib/config';
 import { Inspector } from './Inspector';
 
 const row = (on: boolean, locked: boolean) =>
-  `flex w-full items-start justify-between gap-2 rounded-xl border px-3 py-2 text-left text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-ice ${on ? 'border-ice-strong bg-panel-3' : 'border-white/10 bg-panel-2'} ${locked ? 'opacity-55' : 'hover:border-ice/50'}`;
+  `flex w-full items-start justify-between gap-2 rounded-xl border px-3 py-2 text-left text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-ice ${on ? 'border-ice-strong bg-panel-3' : 'border-ink/20 bg-panel-2'} ${locked ? 'opacity-55' : 'hover:border-ice/50'}`;
 
 function Pick<K extends string>(props: {
   items: { key: K; label: string; meta: string; unlock: string | null }[];
@@ -58,7 +58,7 @@ export function Drawer() {
   return (
     <aside
       aria-label={COPY.tools[tool].label}
-      className="w-[340px] max-w-[88vw] shrink-0 space-y-4 overflow-y-auto border-r border-white/10 bg-panel p-4"
+      className="w-[340px] max-w-[88vw] shrink-0 space-y-4 overflow-y-auto border-r border-ink/20 bg-panel p-4"
     >
       <header>
         <h2 className="text-lg font-bold">{COPY.tools[tool].label}</h2>

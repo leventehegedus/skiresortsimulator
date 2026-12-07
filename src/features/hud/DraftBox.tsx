@@ -33,7 +33,7 @@ export function DraftBox() {
     <div
       role="group"
       aria-label="Route draft"
-      className="absolute left-1/2 top-3 z-10 w-[min(420px,92vw)] -translate-x-1/2 space-y-2 rounded-2xl border border-white/10 bg-panel/95 p-3 shadow-xl"
+      className="absolute left-1/2 top-[7rem] z-10 w-[min(420px,92vw)] -translate-x-1/2 space-y-2 rounded-2xl border border-ink/20 bg-panel/95 p-3 shadow-xl"
     >
       <div className="text-sm">
         {draft.length} points · {km.toFixed(2)} km · <strong>{money(cost)}</strong>
@@ -51,7 +51,7 @@ export function DraftBox() {
       <div className="flex items-center gap-2">
         <button
           type="button"
-          className={`${base} border border-white/15 bg-panel-2 hover:bg-panel-3`}
+          className={`${base} border border-ink/30 bg-panel-2 hover:bg-panel-3`}
           onClick={undoPoint}
         >
           <span aria-hidden="true">↶</span>

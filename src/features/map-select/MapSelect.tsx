@@ -20,7 +20,7 @@ export function MapSelect() {
   const { pickedMap, pick, start, goHome } = useGame();
   const [name, setName] = useState('');
   return (
-    <main className="h-full overflow-auto bg-[radial-gradient(ellipse_at_50%_20%,rgba(55,105,129,.45),rgba(5,13,22,.96)_68%)] p-5">
+    <main className="h-full overflow-auto bg-bg p-5">
       <div className="mx-auto max-w-6xl">
         <h1 className="mb-1 text-2xl font-bold">{COPY.mapSelect.title}</h1>
         <p className="mb-5 text-sm text-muted">{COPY.mapSelect.subtitle}</p>
@@ -39,7 +39,7 @@ export function MapSelect() {
                 role="radio"
                 aria-checked={on}
                 onClick={() => pick(id)}
-                className={`overflow-hidden rounded-2xl border bg-panel text-left shadow-lg transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ice ${on ? 'border-ice-strong ring-2 ring-ice-strong' : 'border-white/10 hover:border-ice/50'}`}
+                className={`overflow-hidden rounded-2xl border bg-panel text-left shadow-lg transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ice ${on ? 'border-ice-strong ring-2 ring-ice-strong' : 'border-ink/20 hover:border-ice/50'}`}
               >
                 <div className="aspect-video bg-panel-2">
                   <Preview id={id} />
@@ -66,7 +66,7 @@ export function MapSelect() {
               maxLength={NAME_MAX}
               placeholder={MAPS[pickedMap]?.name}
               onChange={(e) => setName(e.target.value)}
-              className="rounded-lg border border-white/15 bg-panel-2 px-3 py-2"
+              className="rounded-lg border border-ink/30 bg-panel-2 px-3 py-2"
             />
           </label>
           <button
