@@ -64,7 +64,15 @@ export const COPY = {
       utilities: 'Water and power',
     },
   },
-  lists: { pistes: 'Pistes', lifts: 'Lifts', none: 'None built yet.', del: 'Delete' },
+  lists: {
+    pistes: 'Pistes',
+    lifts: 'Lifts',
+    cannons: 'Snow cannons',
+    services: 'Services',
+    none: 'None built yet.',
+    del: 'Delete',
+    cancel: 'Cancel',
+  },
   mapSelect: {
     title: 'Choose your mountain',
     subtitle: 'Each mountain has its own terrain, climate and challenge.',
@@ -81,6 +89,7 @@ export const COPY = {
     zoomIn: 'Zoom in',
     zoomOut: 'Zoom out',
     fullscreen: 'Fullscreen',
+    resetView: 'Reset view',
   },
   tools: {
     select: {
@@ -236,7 +245,7 @@ export const COPY = {
   layerLegend: {
     terrain: 'Natural ground colours',
     elevation: 'Five height bands, low (green) to summit (white)',
-    slope: `Green up to ${CONFIG.piste.blueMax}% · yellow up to ${CONFIG.piste.redMax}% · orange up to ${CONFIG.piste.maxEffective}% · red above (cannot be built)`,
+    slope: `Blue piste up to ${CONFIG.piste.blueMax}% · red up to ${CONFIG.piste.redMax}% · black up to ${CONFIG.piste.maxEffective}% · purple above (cannot be built)`,
     aspect: 'Eight compass sectors, N to NW',
     difficulty: 'Pistes drawn wide in their difficulty colour',
     lifts: 'Purple rings: guest access around stations',

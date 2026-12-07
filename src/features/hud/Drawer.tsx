@@ -118,6 +118,29 @@ export function Drawer() {
       )}
 
       {tool === 'cannon' && (
+        <BuiltList
+          title={COPY.lists.cannons}
+          type="cannon"
+          items={g.cannons.map((c) => ({
+            id: c.id,
+            name: c.name,
+            meta: `${CANNON_LABELS[c.kind]} · range ${Math.round(c.radius * 10)} m`,
+          }))}
+        />
+      )}
+      {tool === 'service' && (
+        <BuiltList
+          title={COPY.lists.services}
+          type="service"
+          items={g.services.map((s) => ({
+            id: s.id,
+            name: s.name,
+            meta: SERVICE_LABELS[s.kind].label,
+          }))}
+        />
+      )}
+
+      {tool === 'cannon' && (
         <Pick<CannonKey>
           items={(['fan', 'lance', 'tower'] as CannonKey[]).map((k) => ({
             key: k,
@@ -157,14 +180,25 @@ export function Drawer() {
 /** Built pistes or lifts: click to select on the map, button to delete (asks first). */
 function BuiltList(props: {
   title: string;
-  type: 'piste' | 'lift';
+  type: 'piste' | 'lift' | 'cannon' | 'service';
   items: { id: number; name: string; meta: string }[];
 }) {
   const { selected, select, requestDelete } = useGame();
   return (
     <section aria-label={props.title} className="space-y-2">
-      <div className="text-[11px] uppercase tracking-wide text-muted">
-        {props.title} ({props.items.length})
+      <div className="flex items-center justify-between">
+        <div className="text-[11px] uppercase tracking-wide text-muted">
+          {props.title} ({props.items.length})
+        </div>
+        {selected?.type === props.type && (
+          <button
+            type="button"
+            onClick={() => select(null)}
+            className="rounded-lg border border-ink/30 px-2.5 py-1 text-xs font-semibold hover:bg-panel-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ice"
+          >
+            {COPY.lists.cancel}
+          </button>
+        )}
       </div>
       {props.items.length === 0 && <p className="text-sm text-muted">{COPY.lists.none}</p>}
       <ul className="space-y-1">

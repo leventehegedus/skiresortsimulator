@@ -23,17 +23,19 @@ export function forestStrength(map: MapDef, x: number, y: number): number {
 /** Ground colour from elevation band and forest cover (terrain layer). */
 export function terrainColor(map: MapDef, e: number, forest: number): RGB {
   const floor = CONFIG.maps[map.id as MapId].floor;
-  if (e > map.snowline) return hex(map.id === 'glacier' ? '#dcebf2' : '#eef3ef');
-  if (e > map.snowline - 260) return mix(hex('#c8d3cf'), hex('#a8b7b2'), 0.34);
-  if (e > floor + 1050) return mix(hex('#9a9787'), hex('#778b7a'), forest * 0.34);
-  if (e > floor + 520) return mix(hex('#9eaa8b'), hex('#597c5a'), forest * 0.64);
-  return mix(hex('#8eae84'), hex('#386b4d'), forest * 0.88);
+  // Winter landscape: snow everywhere, bluish shade in the forests and near the snowline.
+  if (e > map.snowline) return hex(map.id === 'glacier' ? '#e3eff7' : '#f6f9fb');
+  if (e > map.snowline - 260) return mix(hex('#eef3f6'), hex('#d3dde3'), 0.5);
+  if (e > floor + 1050) return mix(hex('#eaf0f3'), hex('#9bb0b5'), forest * 0.55);
+  if (e > floor + 520) return mix(hex('#e6edf0'), hex('#86a19f'), forest * 0.65);
+  return mix(hex('#dfe8ec'), hex('#6f8f88'), forest * 0.7);
 }
 
 export type TerrainStyle =
   'terrain' | 'elevation' | 'slope' | 'aspect' | 'environment' | 'dim' | 'snow' | 'water' | 'power';
 
-const SLOPE_COLORS = ['#5ea88c', '#c3ba69', '#db904c', '#ad5147'].map(hex) as RGB[];
+// Slope layer shows where a piste would be blue, red or black; purple cannot be built.
+const SLOPE_COLORS = ['#3a9fe0', '#e0604f', '#26323c', '#8a3fb0'].map(hex) as RGB[];
 const ASPECT_COLORS = [
   '#4a91b5',
   '#5ba98a',

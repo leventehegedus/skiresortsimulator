@@ -383,6 +383,9 @@ export function GameView() {
           >
             +
           </button>
+          <button type="button" className={btn} onClick={() => set(defaultCamera())}>
+            {COPY.game.resetView}
+          </button>
           <button type="button" className={btn} onClick={fullscreen}>
             {COPY.game.fullscreen}
           </button>

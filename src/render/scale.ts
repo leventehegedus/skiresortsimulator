@@ -1,7 +1,7 @@
 import { CONFIG } from '@/lib/config';
 import { distanceOf, type Camera } from './camera';
 
-const NICE_M = [50, 100, 200, 500, 1000, 2000, 5000, 10000];
+const NICE_M = [10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000];
 
 /** Metres on the ground per canvas pixel at the camera target depth. */
 export function metresPerPixel(cam: Camera, viewportH: number): number {
