@@ -8,7 +8,7 @@ import {
 } from '../config';
 import type { HeightField } from '../terrain/elevation';
 import { coverPurchase } from '../sim/credit';
-import { planLine, removeSource } from '../utilities/network';
+import { canStartLift, cannonConnected, planLine, removeSource } from '../utilities/network';
 import type { GameState, Point, UtilityKind } from '../types';
 import { cannonRadius, isUnlocked, liftCost, price } from './costs';
 import { inWorld, validateRoute } from './placement';
@@ -22,6 +22,10 @@ function pay(s: GameState, cost: number): GameState | null {
   const c = coverPurchase(s, cost);
   return c ? { ...s, funds: c.funds - cost, creditDrawn: c.creditDrawn } : null;
 }
+export const NO_POWER =
+  'No power here. A lift station must be built close to a power source or power line. Build a substation or power line first.';
+export const NO_WATER =
+  'No water here. A snow cannon must be placed close to a water pipe or reservoir. Build a water pipe first.';
 const NOPAY = 'Not enough funds, even with the recovery credit.';
 
 export function buildPiste(s: GameState, field: HeightField, pts: Point[], name?: string): Result {
@@ -44,6 +48,7 @@ export function buildLift(s: GameState, kind: LiftKey, pts: Point[], name?: stri
     return fail('Unlock this lift in the development tree first.');
   const v = validateRoute(pts);
   if (!v.ok) return fail(v.reason);
+  if (!canStartLift(s, pts[0]!)) return fail(NO_POWER);
   const km = routeLengthKm(pts),
     cost = price(liftCost(kind, km));
   const paid = pay(s, cost);
@@ -61,6 +66,8 @@ export function buildLift(s: GameState, kind: LiftKey, pts: Point[], name?: stri
 }
 export function buildCannon(s: GameState, kind: CannonKey, at: Point, name?: string): Result {
   if (!inWorld(at)) return fail('Outside the map.');
+  if (!cannonConnected(s, { ...at, id: 0, name: '', kind, radius: 0, cost: 0 }, 'water'))
+    return fail(NO_WATER);
   const cost = price(CONFIG.cannons[kind].cost),
     paid = pay(s, cost);
   if (!paid) return fail(NOPAY);

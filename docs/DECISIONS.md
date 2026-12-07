@@ -40,3 +40,7 @@ Restyled to match the reference site the user named: light theme (white `#fff`, 
 ## Typeface and rail
 
 Body font changed to Inter (self-hosted, sans-serif) instead of Space Mono. The tool rail uses SVG icons with a hover/focus tooltip; the accessible name stays the tool label. The top bar has a 'My resorts' button (saves, then returns to the resort list). Finishing a piste/lift keeps the current tool so several can be drawn in a row.
+
+## Utility placement rules
+
+A lift may only start (first point) within lift reach (56 units) of a power source or power line; a snow cannon may only be placed within cannon reach (45) of water. Both refusals open a popup (`notice` in the store) and are also enforced in `buildLift`/`buildCannon`. A cannon still also needs power to run (offline badge), as before; only water gates placement.

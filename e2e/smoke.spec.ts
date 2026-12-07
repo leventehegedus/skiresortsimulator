@@ -1,5 +1,12 @@
 import { expect, test, type Page } from '@playwright/test';
 
+/** Places a power substation or water reservoir where the test is about to build. */
+const supply = async (page: Page, kind: 'Substation' | 'Reservoir', x: number, y: number) => {
+  await page.getByRole('button', { name: 'Utilities', exact: true }).click();
+  await page.getByRole('radio', { name: kind }).click();
+  await page.mouse.click(x, y);
+};
+
 const newResort = async (page: Page) => {
   await page.getByRole('button', { name: 'New ski resort' }).click();
 };
@@ -17,6 +24,7 @@ test('choose a mountain, build a lift and a piste, demolish', async ({ page }) =
   const cx = box.x + box.width / 2,
     cy = box.y + box.height / 2;
 
+  await supply(page, 'Substation', cx - 40, cy + 100);
   await page.getByRole('button', { name: 'Lifts', exact: true }).click();
   await page.mouse.click(cx - 40, cy + 100);
   await page.mouse.click(cx + 10, cy - 10);
@@ -53,6 +61,7 @@ test('cannons build, locked services refuse, Esc and Delete work', async ({ page
   const cx = box.x + box.width / 2,
     cy = box.y + box.height / 2;
 
+  await supply(page, 'Reservoir', cx, cy + 60);
   await page.getByRole('button', { name: 'Snow', exact: true }).click();
   await page.mouse.click(cx, cy + 60);
   await expect(page.getByRole('status').filter({ hasText: 'constructed' })).toBeVisible();
@@ -105,6 +114,7 @@ test('run days at 4x, change a budget, read the finance modal', async ({ page })
     page.getByRole('status').filter({ hasText: 'needs at least one piste and one lift' }),
   ).toBeVisible();
 
+  await supply(page, 'Substation', cx - 40, cy + 100);
   await page.getByRole('button', { name: 'Lifts', exact: true }).click();
   await page.mouse.click(cx - 40, cy + 100);
   await page.mouse.click(cx + 10, cy - 10);
@@ -170,6 +180,7 @@ test('smoke: build, run a day, save, reload, load', async ({ page }) => {
   const box = (await page.locator('canvas').first().boundingBox())!;
   const cx = box.x + box.width / 2,
     cy = box.y + box.height / 2;
+  await supply(page, 'Substation', cx - 40, cy + 100);
   await page.getByRole('button', { name: 'Lifts', exact: true }).click();
   await page.mouse.click(cx - 40, cy + 100);
   await page.mouse.click(cx + 10, cy - 10);
@@ -208,4 +219,25 @@ test('a corrupt save shows an error and does not crash', async ({ page }) => {
   await page.getByRole('button', { name: 'Yes, delete' }).click();
   await expect(page.getByRole('button', { name: 'Open' })).toHaveCount(0);
   expect(errors).toEqual([]);
+});
+
+test('lifts need power and cannons need water, with a popup', async ({ page }) => {
+  await page.goto('/');
+  await newResort(page);
+  await page.getByRole('button', { name: /Start building/ }).click();
+  const box = (await page.locator('canvas').first().boundingBox())!;
+  const cx = box.x + box.width / 2,
+    cy = box.y + box.height / 2;
+  await page.getByRole('button', { name: 'Lifts', exact: true }).click();
+  await page.mouse.click(cx + 300, cy + 150);
+  const dialog = page.getByRole('dialog', { name: 'No power for this lift' });
+  await expect(dialog).toContainText('No power here');
+  await page.getByRole('button', { name: 'OK' }).click();
+  await expect(dialog).toBeHidden();
+
+  await page.getByRole('button', { name: 'Snow', exact: true }).click();
+  await page.mouse.click(cx + 300, cy + 150);
+  await expect(page.getByRole('dialog', { name: 'No water for this snow cannon' })).toContainText(
+    'No water here',
+  );
 });

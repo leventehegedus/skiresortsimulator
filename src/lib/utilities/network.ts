@@ -52,6 +52,9 @@ export const isConnected = (w: UtilityWorld, kind: UtilityKind, p: Point, reach:
 
 export const liftConnected = (w: UtilityWorld, l: Lift): boolean =>
   l.points.some((p) => isConnected(w, 'power', p, R.lift));
+/** A lift may only start where power reaches. */
+export const canStartLift = (w: UtilityWorld, p: Point): boolean =>
+  isConnected(w, 'power', p, R.lift);
 export const cannonConnected = (w: UtilityWorld, c: Cannon, kind: UtilityKind): boolean =>
   isConnected(w, kind, c, R.cannon);
 export const serviceConnected = (w: UtilityWorld, s: Service, kind: UtilityKind): boolean =>

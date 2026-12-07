@@ -6,7 +6,7 @@ import { classify, effectiveGradient, pisteCost, rateRoute, overallRating } from
 import { validateRoute } from './placement';
 import { buildHeightField } from '../terrain/elevation';
 import { MAPS } from '@/content/maps';
-import { buildPiste } from './actions';
+import { buildCannon, buildLift, buildPiste } from './actions';
 import { starterResort } from '../sim/scenario';
 import type { HeightField } from '../terrain/elevation';
 
@@ -63,5 +63,19 @@ describe('too steep to build', () => {
     expect(r.ok).toBe(false);
     if (!r.ok) expect(r.reason).toMatch(/Too steep/);
     expect(buildPiste(starterResort(), field(0), route).ok).toBe(true);
+  });
+});
+
+describe('power and water requirements', () => {
+  const far = { x: 6900, y: 4700 };
+  const lift = [far, { x: 6800, y: 4700 }];
+  test('lift without power and cannon without water are refused', () => {
+    const s = { ...starterResort(), sources: [], lines: [] };
+    const l = buildLift(s, 'chair', lift);
+    expect(l.ok).toBe(false);
+    if (!l.ok) expect(l.reason).toMatch(/No power/);
+    const c = buildCannon(s, 'fan', far);
+    expect(c.ok).toBe(false);
+    if (!c.ok) expect(c.reason).toMatch(/No water/);
   });
 });

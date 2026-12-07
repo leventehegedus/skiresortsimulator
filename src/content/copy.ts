@@ -25,7 +25,12 @@ export const COPY = {
     yes: 'Yes, delete',
     no: 'Cancel',
   },
-  notice: { pisteTitle: 'Cannot build this piste', ok: 'OK' },
+  notice: {
+    pisteTitle: 'Cannot build this piste',
+    liftTitle: 'No power for this lift',
+    cannonTitle: 'No water for this snow cannon',
+    ok: 'OK',
+  },
   lists: { pistes: 'Pistes', lifts: 'Lifts', none: 'None built yet.', del: 'Delete' },
   mapSelect: {
     title: 'Choose your mountain',

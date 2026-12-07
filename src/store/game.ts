@@ -8,6 +8,7 @@ import {
   buildPiste,
   buildService,
   buildSource,
+  NO_POWER,
   demolish,
   type ObjectKind,
   type Result,
@@ -30,7 +31,7 @@ import { setBudget } from '@/lib/sim/budgets';
 import { stepDay } from '@/lib/sim/day';
 import { newGame } from '@/lib/state';
 import type { Budgets, GameState, Point } from '@/lib/types';
-import { findSource } from '@/lib/utilities/network';
+import { canStartLift, findSource } from '@/lib/utilities/network';
 import { MILESTONES } from '@/content/development';
 import { loadResort, newResortId, renameResort, saveResort } from './persist';
 import { getTerrain } from './terrain';
@@ -72,7 +73,7 @@ interface Store {
   screen: 'home' | 'select' | 'game';
   resortId: string | null;
   pendingDelete: Ref | null;
-  notice: string | null;
+  notice: { title: string; text: string } | null;
   pickedMap: MapId;
   game: GameState | null;
   tool: Tool;
@@ -137,7 +138,14 @@ export const useGame = create<Store>((set, get) => {
   const commit = (r: Result, type: ObjectKind, label: string): boolean => {
     const s = get().game!;
     if (!r.ok) {
-      get().say(r.reason);
+      if (type === 'cannon' || type === 'lift')
+        set({
+          notice: {
+            title: COPY.notice[type === 'lift' ? 'liftTitle' : 'cannonTitle'],
+            text: r.reason,
+          },
+        });
+      else get().say(r.reason);
       return false;
     }
     const next = r.state;
@@ -229,6 +237,10 @@ export const useGame = create<Store>((set, get) => {
             return;
           }
         }
+        if (tool === 'lift' && get().draft.length === 0 && !canStartLift(game, p)) {
+          set({ notice: { title: COPY.notice.liftTitle, text: NO_POWER } });
+          return;
+        }
         set({ draft: [...get().draft, p] });
       } else if (tool === 'reservoir' || tool === 'substation' || tool === 'plant') {
         const kind = tool === 'plant' ? get().plantKind : tool;
@@ -266,7 +278,7 @@ export const useGame = create<Store>((set, get) => {
       if (tool === 'piste') {
         const name = `Piste ${game.pistes.length + 1}`;
         const r = buildPiste(game, getTerrain(game.mapId).field, draft, name);
-        if (!r.ok) set({ notice: r.reason });
+        if (!r.ok) set({ notice: { title: COPY.notice.pisteTitle, text: r.reason } });
         else commit(r, 'piste', name);
       } else if (tool === 'waterLine' || tool === 'powerLine') {
         const kind = tool === 'waterLine' ? 'water' : 'power';

@@ -97,9 +97,9 @@ export function Shell() {
         {modal === 'dev' && <DevModal />}
         {modal === 'resort' && <ResortModal />}
         {notice && (
-          <Modal title={COPY.notice.pisteTitle} onClose={closeNotice}>
+          <Modal title={notice.title} onClose={closeNotice}>
             <p role="alert" className="mb-5 text-sm">
-              {notice}
+              {notice.text}
             </p>
             <div className="flex justify-end">
               <button
