@@ -349,6 +349,9 @@ export const CONFIG = {
     meshDetail: 1.3,
     /** Segments of round 3D parts (towers, cannons, huts), 1.3x the original 6/8. */
     roundDetail: 1.3,
+    /** 3D buildings are drawn at this fraction of their old size, so they are not km-wide next to the scale bar. */
+    objectScale: 0.4,
+    trees: { step: 60, height: 0.9, radius: 0.3, clearance: 45, snowlineGap: 200 },
     camera: {
       yaw: 0.22,
       pitch: 0.5,

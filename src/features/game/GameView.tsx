@@ -6,6 +6,7 @@ import { elevationAt } from '@/lib/terrain/elevation';
 import { cannonHasUtilities, liftConnected, serviceWorks } from '@/lib/utilities/network';
 import type { V3 } from '@/render/math';
 import { buildObjects } from '@/render/objects';
+import { buildTrees } from '@/render/trees';
 import { drawOverlay } from '@/render/overlay';
 import {
   defaultCamera,
@@ -130,6 +131,17 @@ export function GameView() {
     rendererRef.current?.setObjects(geo.vertices, geo.blinkFrom);
     dirty.current = true;
   }, [game, draft, selected, terrain, layer]);
+
+  // Forest: rebuilt only when the map or the pistes/lifts it must keep clear of change.
+  useEffect(() => {
+    rendererRef.current?.setTrees(
+      buildTrees(map, terrain.field, terrain.mesh.heightAt, [
+        ...game.pistes.map((p) => p.points),
+        ...game.lifts.map((l) => l.points),
+      ]).vertices,
+    );
+    dirty.current = true;
+  }, [map, terrain, game.pistes, game.lifts]);
 
   // Re-colour the ground when the layer changes.
   useEffect(() => {

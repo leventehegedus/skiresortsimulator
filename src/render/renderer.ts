@@ -39,6 +39,9 @@ export class Renderer {
   private objVao: WebGLVertexArrayObject | null = null;
   private objVbo: WebGLBuffer | null = null;
   private objCount = 0;
+  private treeVao: WebGLVertexArrayObject | null = null;
+  private treeVbo: WebGLBuffer | null = null;
+  private treeCount = 0;
   private blinkFrom: number | null = null;
   private uVP: WebGLUniformLocation;
   private uFog: {
@@ -119,6 +122,25 @@ export class Renderer {
     this.objCount = vertices.length / 9;
   }
 
+  /** Uploads the static forest geometry (rebuilt only when pistes or lifts change). */
+  setTrees(vertices: Float32Array): void {
+    const gl = this.gl;
+    if (!this.treeVao) {
+      this.treeVao = gl.createVertexArray();
+      this.treeVbo = gl.createBuffer();
+      gl.bindVertexArray(this.treeVao);
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.treeVbo);
+      for (let a = 0; a < 3; a++) {
+        gl.enableVertexAttribArray(a);
+        gl.vertexAttribPointer(a, 3, gl.FLOAT, false, 36, a * 12);
+      }
+      gl.bindVertexArray(null);
+    }
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.treeVbo);
+    gl.bufferData(gl.ARRAY_BUFFER, vertices, gl.STATIC_DRAW);
+    this.treeCount = vertices.length / 9;
+  }
+
   /** Resizes the drawing buffer to the CSS size; returns pixel size. */
   resize(): { w: number; h: number } {
     const dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -149,6 +171,10 @@ export class Renderer {
     gl.uniform1f(this.uFog.max, F.max);
     gl.bindVertexArray(this.vao);
     gl.drawElements(gl.TRIANGLES, this.indexCount, gl.UNSIGNED_INT, 0);
+    if (this.treeVao && this.treeCount) {
+      gl.bindVertexArray(this.treeVao);
+      gl.drawArrays(gl.TRIANGLES, 0, this.treeCount);
+    }
     if (this.objVao && this.objCount) {
       gl.bindVertexArray(this.objVao);
       gl.drawArrays(
@@ -168,7 +194,9 @@ export class Renderer {
     if (this.ibo) gl.deleteBuffer(this.ibo);
     if (this.objVao) gl.deleteVertexArray(this.objVao);
     if (this.objVbo) gl.deleteBuffer(this.objVbo);
-    this.vao = this.vbo = this.ibo = this.objVao = this.objVbo = null;
-    this.objCount = 0;
+    if (this.treeVao) gl.deleteVertexArray(this.treeVao);
+    if (this.treeVbo) gl.deleteBuffer(this.treeVbo);
+    this.vao = this.vbo = this.ibo = this.objVao = this.objVbo = this.treeVao = this.treeVbo = null;
+    this.objCount = this.treeCount = 0;
   }
 }

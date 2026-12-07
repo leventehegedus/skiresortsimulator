@@ -73,3 +73,10 @@ The Inspector explains why a lift, snow cannon or service is offline (`offlineRe
 ## Piste rules
 
 A piste must start at the top station of a lift (within `piste.connectReach` = 80 units), must end at another piste or at a lift's bottom station, and no step may climb more than `piste.maxUphill` = 5 % (measured on the smoothed field, since the raw terrain is too noisy for a drawn line). The first click is refused with a popup when it is not at a lift top; the other two checks run on Finish. On level ground (under 1 m between a lift's ends) either end counts as top and bottom. The starter resort places its piste directly so the test scenario does not depend on these rules per map.
+
+## Winter scene, forest and lift model
+
+- **Winter terrain:** the ground is snow, tinted bluish in forests and near the snowline; the Slope layer shows blue, red, black and purple (not buildable) bands from the piste limits.
+- **Trees:** small snow-dusted conifers on the map's forest areas (`render/trees.ts`, deterministic hashed grid, below the snowline, clear of pistes and lifts), in their own static buffer rebuilt only when pistes or lifts change.
+- **Scale:** 3D buildings are drawn at `render.objectScale` = 0.4 of their old size, and the scale bar goes down to 10 m, so a station no longer looks as wide as the "1 km" bar. The map is 70 km wide, so true size would make buildings invisible; sizes are still exaggerated.
+- **Lifts:** towers with cross-arms, two cables fixed to the cross-arms with a slight sag, chairs hanging along the cables, stations with roofs.

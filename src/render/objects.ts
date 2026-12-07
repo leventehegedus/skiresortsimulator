@@ -18,6 +18,11 @@ const LIFT_COL = rgb('#2f3b46'),
 const WATER_COL = rgb('#3f9fd0'),
   POWER_COL = rgb('#e0b040');
 const POLE = rgb('#6b4f3a');
+const K = CONFIG.render.objectScale;
+const STATION_H = 1.25 * K,
+  TOWER_H = 1.5 * K,
+  CABLE_GAP = 0.3 * K,
+  CABLE_W = 0.07 * K;
 const SNOW_COL = rgb('#eaf6fb'),
   CANNON_COL = rgb('#4a9fbf');
 
@@ -58,36 +63,109 @@ export function buildObjects(
     );
   };
   const drawLift = (l: (typeof game.lifts)[number]) => {
-    const pts = l.points.map((p) => at(p, 0.4));
-    g.ribbon(pts, 0.18, LIFT_COL);
-    // Towers every ~12% of the path, stations at both ends.
     const path = follow(l.points, 0);
-    const every = Math.max(1, Math.floor(path.length / Math.round(8 * CONFIG.render.roundDetail)));
-    path.forEach((p, i) => {
-      if (i % every === 0 && i !== 0 && i !== path.length - 1) {
-        g.cylinder([p[0], p[1], p[2]], 1.2, 0.12, 0.08, TOWER, 6);
-        g.box([p[0], p[1] + 1.15, p[2]], [0.7, 0.08, 0.14], TOWER); // cross-arm
-      }
+    const n = path.length;
+    // Towers on a regular spacing; both stations are towers too (index 0 and n - 1).
+    const every = Math.max(2, Math.round(n / Math.round(8 * CONFIG.render.roundDetail)));
+    const idx: number[] = [];
+    for (let i = 0; i < n - 1; i += every) idx.push(i);
+    if (n - 1 - idx[idx.length - 1]! < every / 2 && idx.length > 1) idx.pop();
+    idx.push(n - 1);
+    const top = (i: number): V3 => [
+      path[i]![0],
+      path[i]![1] + (i === 0 || i === n - 1 ? STATION_H : TOWER_H),
+      path[i]![2],
+    ];
+    const side = (i: number): V3 => {
+      const a = path[Math.max(0, i - 1)]!,
+        b = path[Math.min(n - 1, i + 1)]!;
+      const dx = b[0] - a[0],
+        dz = b[2] - a[2],
+        len = Math.hypot(dx, dz) || 1;
+      return [(-dz / len) * CABLE_GAP, 0, (dx / len) * CABLE_GAP];
+    };
+    const cable = (sign: 1 | -1): V3[] => {
+      const pts: V3[] = [];
+      idx.forEach((i, k) => {
+        const t = top(i),
+          s = side(i);
+        const here: V3 = [t[0] + s[0] * sign, t[1], t[2] + s[2] * sign];
+        if (k > 0) {
+          // The cable sags a little between towers.
+          const prev = pts[pts.length - 1]!;
+          const span = Math.hypot(here[0] - prev[0], here[2] - prev[2]);
+          for (let m = 1; m < 4; m++) {
+            const u = m / 4;
+            pts.push([
+              prev[0] + (here[0] - prev[0]) * u,
+              prev[1] + (here[1] - prev[1]) * u - span * 0.03 * 4 * u * (1 - u),
+              prev[2] + (here[2] - prev[2]) * u,
+            ]);
+          }
+        }
+        pts.push(here);
+      });
+      return pts;
+    };
+    const cableA = cable(1),
+      cableB = cable(-1);
+    g.ribbon(cableA, CABLE_W, LIFT_COL);
+    g.ribbon(cableB, CABLE_W, LIFT_COL);
+    // Towers carry a cross-arm that both cables are fixed to.
+    idx.slice(1, -1).forEach((i) => {
+      const p = path[i]!;
+      g.cylinder([p[0], p[1], p[2]], TOWER_H, 0.12 * K, 0.07 * K, TOWER, 6);
+      const t = top(i),
+        s = side(i);
+      g.ribbon(
+        [
+          [t[0] + s[0], t[1], t[2] + s[2]],
+          [t[0] - s[0], t[1], t[2] - s[2]],
+        ],
+        0.09 * K,
+        TOWER,
+      );
     });
-    for (const e of [path[0]!, path[path.length - 1]!]) {
-      g.box([e[0], e[1] + 0.5, e[2]], [1.6, 1, 1.1], STATION);
-      g.box([e[0], e[1] + 1.08, e[2]], [1.9, 0.16, 1.4], TOWER); // roof
+    // Chairs hang from the cables, evenly spaced.
+    const car = rgb(l.kind.toLowerCase().includes('gondola') ? '#2f6fa8' : '#d9822b');
+    for (const line of [cableA, cableB]) {
+      for (let i = 1; i < line.length; i++) {
+        const a = line[i - 1]!,
+          b = line[i]!;
+        const cars = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[2] - a[2]) / (0.5 * K * 4)));
+        for (let c = 0; c < cars; c++) {
+          const u = (c + 0.5) / cars;
+          g.box(
+            [
+              a[0] + (b[0] - a[0]) * u,
+              a[1] + (b[1] - a[1]) * u - 0.16 * K,
+              a[2] + (b[2] - a[2]) * u,
+            ],
+            [0.2 * K, 0.16 * K, 0.12 * K],
+            car,
+          );
+        }
+      }
+    }
+    for (const e of [path[0]!, path[n - 1]!]) {
+      g.box([e[0], e[1] + 0.5 * K, e[2]], [1.6 * K, K, 1.1 * K], STATION);
+      g.box([e[0], e[1] + 1.08 * K, e[2]], [1.9 * K, 0.16 * K, 1.4 * K], TOWER); // roof
     }
   };
   for (const p of game.pistes) if (!isSel('piste', p.id)) drawPiste(p);
   for (const l of game.lifts) if (!isSel('lift', l.id)) drawLift(l);
   for (const c of game.cannons) {
     const p = at(c, 0);
-    g.cylinder(p, 0.9, 0.22, 0.14, CANNON_COL, 8);
-    g.cylinder([p[0], p[1] + 0.9, p[2]], 0.35, 0.3, 0.05, SNOW_COL, 8);
+    g.cylinder(p, 0.9 * K, 0.22 * K, 0.14 * K, CANNON_COL, 8);
+    g.cylinder([p[0], p[1] + 0.9 * K, p[2]], 0.35 * K, 0.3 * K, 0.05 * K, SNOW_COL, 8);
     if (isSel('cannon', c.id))
       ring(g, c, (c.radius / CONFIG.world.width) * CONFIG.render.sceneX, SEL, heightAt);
   }
   for (const s of game.services) {
     const p = at(s, 0),
       col = rgb(SERVICE_COLORS[s.kind]);
-    g.box([p[0], p[1] + 0.55, p[2]], [1.8, 1.1, 1.4], col);
-    g.cylinder([p[0], p[1] + 1.1, p[2]], 0.5, 1.3, 0.1, rgb('#5a4a42'), 4);
+    g.box([p[0], p[1] + 0.55 * K, p[2]], [1.8 * K, 1.1 * K, 1.4 * K], col);
+    g.cylinder([p[0], p[1] + 1.1 * K, p[2]], 0.5 * K, 1.3 * K, 0.1 * K, rgb('#5a4a42'), 4);
     if (isSel('service', s.id)) ring(g, s, 2.2, SEL, heightAt);
   }
   for (const l of game.lines) {
@@ -101,17 +179,17 @@ export function buildObjects(
   for (const j of junctions(game)) {
     if (j.kind !== 'power') continue;
     const p = at(j.pole, 0);
-    g.cylinder(p, 2.4, 0.16, 0.1, POLE, 6);
-    g.box([p[0], p[1] + 2.3, p[2]], [1.1, 0.1, 0.16], POLE); // cross-arm
-    const top: V3 = [p[0], p[1] + 2.3, p[2]];
+    g.cylinder(p, 2.4 * K, 0.16 * K, 0.1 * K, POLE, 6);
+    g.box([p[0], p[1] + 2.3 * K, p[2]], [1.1 * K, 0.1 * K, 0.16 * K], POLE); // cross-arm
+    const top: V3 = [p[0], p[1] + 2.3 * K, p[2]];
     const b = at(j.branch, 0.2);
     g.ribbon([top, b], 0.3, POWER_COL);
   }
   for (const s of game.sources) {
     const p = at(s, 0);
     g.box(
-      [p[0], p[1] + 0.4, p[2]],
-      [1.2, 0.8, 1.2],
+      [p[0], p[1] + 0.4 * K, p[2]],
+      [1.2 * K, 0.8 * K, 1.2 * K],
       s.kind === 'water' ? rgb('#4a9fbf') : rgb('#d0a34d'),
     );
   }

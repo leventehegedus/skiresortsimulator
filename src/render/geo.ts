@@ -70,6 +70,23 @@ export class Geo {
     }
   }
 
+  /** Cone with a `seg`-sided base: a low-poly conifer layer. */
+  cone(base: V3, height: number, r: number, col: RGB, seg = 6) {
+    const apex: V3 = [base[0], base[1] + height, base[2]];
+    for (let i = 0; i < seg; i++) {
+      const a0 = (i / seg) * Math.PI * 2,
+        a1 = ((i + 1) / seg) * Math.PI * 2,
+        am = (a0 + a1) / 2;
+      this.tri(
+        [base[0] + Math.cos(a0) * r, base[1], base[2] + Math.sin(a0) * r],
+        [base[0] + Math.cos(a1) * r, base[1], base[2] + Math.sin(a1) * r],
+        apex,
+        [Math.cos(am), 0.6, Math.sin(am)],
+        col,
+      );
+    }
+  }
+
   /** Flat ribbon following 3D points, `width` wide, facing up. */
   ribbon(pts: V3[], width: number, col: RGB) {
     for (let i = 1; i < pts.length; i++) {
