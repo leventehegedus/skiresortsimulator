@@ -1,0 +1,8 @@
+node_modules
+dist
+coverage
+.vercel
+*.local
+playwright-report
+test-results
+.DS_Store
