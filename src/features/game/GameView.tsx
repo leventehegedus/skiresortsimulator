@@ -20,7 +20,7 @@ import { mapToScene, pickTerrain, sceneToMap } from '@/render/picking';
 import { Renderer } from '@/render/renderer';
 import { scaleBar } from '@/render/scale';
 import { weatherLabel } from '@/lib/sim/weather';
-import { getTerrain } from '@/store/terrain';
+import { getMesh, getTerrain, layerStyle } from '@/store/terrain';
 import { useGame } from '@/store/game';
 
 interface Cursor {
@@ -34,6 +34,7 @@ export function GameView() {
   const tool = useGame((s) => s.tool);
   const draft = useGame((s) => s.draft);
   const selected = useGame((s) => s.selected);
+  const layer = useGame((s) => s.layer);
   const map = MAPS[game.mapId]!;
   const glRef = useRef<HTMLCanvasElement>(null);
   const ovRef = useRef<HTMLCanvasElement>(null);
@@ -75,13 +76,16 @@ export function GameView() {
       return;
     }
     rendererRef.current = renderer;
-    renderer.setTerrain(terrain.mesh);
+    renderer.setTerrain(
+      getMesh(useGame.getState().game!.mapId, layerStyle(useGame.getState().layer)),
+    );
     renderer.setObjects(
       buildObjects(
         useGame.getState().game!,
         useGame.getState().draft,
         useGame.getState().selected,
         terrain.mesh.heightAt,
+        useGame.getState().layer,
       ).vertices,
     );
     const ctx = ovRef.current!.getContext('2d')!;
@@ -115,10 +119,16 @@ export function GameView() {
 
   useEffect(() => {
     rendererRef.current?.setObjects(
-      buildObjects(game, draft, selected, terrain.mesh.heightAt).vertices,
+      buildObjects(game, draft, selected, terrain.mesh.heightAt, layer).vertices,
     );
     dirty.current = true;
-  }, [game, draft, selected, terrain]);
+  }, [game, draft, selected, terrain, layer]);
+
+  // Re-colour the ground when the layer changes.
+  useEffect(() => {
+    rendererRef.current?.setTerrain(getMesh(game.mapId, layerStyle(layer)));
+    dirty.current = true;
+  }, [layer, game.mapId, terrain]);
 
   const set = (c: Camera) => {
     camRef.current = c;
@@ -171,7 +181,7 @@ export function GameView() {
     }
     if (!d) return;
     // Right/middle drag always orbits; left drag orbits in select mode and on touch.
-    const canOrbit = d.button !== 0 || tool === 'select' || d.touch;
+    const canOrbit = d.button !== 0 || tool === 'select' || tool === 'layers' || d.touch;
     if (d.shift) set(pan(camRef.current, dx, dy, h));
     else if (canOrbit) set(orbit(camRef.current, dx, dy));
   };
@@ -183,7 +193,8 @@ export function GameView() {
       setCursor(c);
       if (c) {
         const st = useGame.getState();
-        if (st.tool === 'select') st.select(findObjectAt(st.game!, { x: c.x, y: c.y }));
+        if (st.tool === 'select' || st.tool === 'layers')
+          st.select(findObjectAt(st.game!, { x: c.x, y: c.y }));
         else st.click({ x: c.x, y: c.y });
       }
     }
@@ -251,7 +262,7 @@ export function GameView() {
         className="pointer-events-none absolute inset-0 h-full w-full"
         aria-hidden="true"
       />
-      <div className="pointer-events-none absolute left-3 top-3 flex flex-wrap gap-2 text-xs font-semibold text-[#294354]">
+      <div className="pointer-events-none absolute left-3 top-3 flex max-w-[calc(100%-6rem)] flex-wrap gap-2 text-xs font-semibold text-[#294354]">
         <span className="rounded-full bg-[rgba(248,252,250,.88)] px-3 py-1">
           {map.name} · {map.region}
         </span>

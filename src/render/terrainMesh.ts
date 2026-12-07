@@ -1,6 +1,6 @@
 import { CONFIG, type MapId } from '@/lib/config';
 import { clamp } from '@/lib/util';
-import type { HeightField } from '@/lib/terrain/elevation';
+import { slopeAt, type HeightField } from '@/lib/terrain/elevation';
 import type { MapDef } from '@/lib/terrain/types';
 
 type RGB = [number, number, number];
@@ -30,6 +30,55 @@ export function terrainColor(map: MapDef, e: number, forest: number): RGB {
   return mix(hex('#8eae84'), hex('#386b4d'), forest * 0.88);
 }
 
+export type TerrainStyle =
+  'terrain' | 'elevation' | 'slope' | 'aspect' | 'environment' | 'dim' | 'snow' | 'water' | 'power';
+
+const SLOPE_COLORS = ['#5ea88c', '#c3ba69', '#db904c', '#ad5147'].map(hex) as RGB[];
+const ASPECT_COLORS = [
+  '#4a91b5',
+  '#5ba98a',
+  '#b2b74e',
+  '#d49b48',
+  '#c96c4b',
+  '#9769aa',
+  '#6678b5',
+  '#4c83a5',
+].map(hex) as RGB[];
+const ELEVATION_COLORS = ['#4f8f6a', '#9bb36a', '#d8c77a', '#b9a58a', '#f2f4f2'].map(hex) as RGB[];
+
+/** Colour of one terrain vertex for a layer style. Slope uses degrees (<6, <12, <18, 18+); aspect 8 compass sectors. */
+export function vertexColor(
+  map: MapDef,
+  style: TerrainStyle,
+  e: number,
+  forest: number,
+  slopeDeg: number,
+  aspectDeg: number,
+): RGB {
+  const floor = CONFIG.maps[map.id as MapId].floor;
+  const base = terrainColor(map, e, forest);
+  switch (style) {
+    case 'elevation':
+      return ELEVATION_COLORS[Math.min(4, Math.max(0, Math.floor((e - floor) / 400)))]!;
+    case 'slope':
+      return SLOPE_COLORS[slopeDeg < 6 ? 0 : slopeDeg < 12 ? 1 : slopeDeg < 18 ? 2 : 3]!;
+    case 'aspect':
+      return ASPECT_COLORS[Math.floor(((aspectDeg + 22.5) % 360) / 45) % 8]!;
+    case 'environment':
+      return e > map.snowline ? hex('#e5eceb') : mix(hex('#c3b487'), hex('#326a4b'), forest * 0.9);
+    case 'dim':
+      return mix(base, hex('#dfe6ea'), 0.55);
+    case 'snow':
+      return mix(base, hex('#6fb9d8'), 0.22);
+    case 'water':
+      return mix(base, hex('#4a9fbf'), 0.2);
+    case 'power':
+      return mix(base, hex('#d0a34d'), 0.2);
+    default:
+      return base;
+  }
+}
+
 export interface TerrainMesh {
   vertices: Float32Array; // pos3 normal3 color3
   indices: Uint32Array;
@@ -37,7 +86,11 @@ export interface TerrainMesh {
   heightAt: (x: number, z: number) => number | null;
 }
 
-export function buildTerrainMesh(map: MapDef, f: HeightField): TerrainMesh {
+export function buildTerrainMesh(
+  map: MapDef,
+  f: HeightField,
+  style: TerrainStyle = 'terrain',
+): TerrainMesh {
   const R = CONFIG.render,
     { nx, ny } = f,
     w = nx + 1;
@@ -55,10 +108,17 @@ export function buildTerrainMesh(map: MapDef, f: HeightField): TerrainMesh {
       const nxv = -(hgt(i + 1, j) - hgt(i - 1, j)) / dx,
         nzv = -(hgt(i, j + 1) - hgt(i, j - 1)) / dz;
       const l = Math.hypot(nxv, 1, nzv);
-      const col = terrainColor(
+      const xw = (i / nx) * CONFIG.world.width,
+        yw = (j / ny) * CONFIG.world.height;
+      const sl =
+        style === 'slope' || style === 'aspect' ? slopeAt(f, xw, yw) : { angle: 0, aspect: 0 };
+      const col = vertexColor(
         map,
+        style,
         f.values[j * w + i]!,
-        forestStrength(map, (i / nx) * CONFIG.world.width, (j / ny) * CONFIG.world.height),
+        forestStrength(map, xw, yw),
+        sl.angle,
+        sl.aspect,
       );
       vertices.set([px(i), hgt(i, j), pz(j), nxv / l, 1 / l, nzv / l, col[0], col[1], col[2]], o);
     }

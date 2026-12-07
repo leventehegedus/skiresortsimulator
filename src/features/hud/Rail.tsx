@@ -8,10 +8,11 @@ const ITEMS: { tool: Tool; label: string }[] = [
   { tool: 'cannon', label: COPY.tools.cannon.label },
   { tool: 'service', label: COPY.tools.service.label },
   { tool: 'waterLine', label: COPY.tools.waterLine.label },
+  { tool: 'layers', label: COPY.tools.layers.label },
 ];
 
 export function Rail({ onToggleDrawer }: { onToggleDrawer: () => void }) {
-  const { tool, setTool } = useGame();
+  const { tool, setTool, setModal } = useGame();
   return (
     <nav
       aria-label="Tools"
@@ -34,6 +35,18 @@ export function Rail({ onToggleDrawer }: { onToggleDrawer: () => void }) {
           </button>
         );
       })}
+      <div className="mt-auto flex flex-col gap-1">
+        {(['finance', 'dev'] as const).map((m) => (
+          <button
+            key={m}
+            type="button"
+            onClick={() => setModal(m)}
+            className="mx-1 rounded-lg px-1 py-3 text-[11px] font-semibold text-muted hover:bg-panel-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ice"
+          >
+            {m === 'finance' ? 'Finance' : 'Develop'}
+          </button>
+        ))}
+      </div>
     </nav>
   );
 }

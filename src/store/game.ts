@@ -37,6 +37,7 @@ import { getTerrain } from './terrain';
 
 export type Tool =
   | 'select'
+  | 'layers'
   | 'piste'
   | 'lift'
   | 'cannon'

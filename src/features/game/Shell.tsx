@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { DevModal } from '@/features/development/DevModal';
 import { FinanceModal } from '@/features/finance/FinanceModal';
 import { DraftBox } from '@/features/hud/DraftBox';
 import { Drawer } from '@/features/hud/Drawer';
@@ -58,6 +59,7 @@ export function Shell() {
         </div>
         <RightPanel />
         {modal === 'finance' && <FinanceModal />}
+        {modal === 'dev' && <DevModal />}
       </div>
     </div>
   );

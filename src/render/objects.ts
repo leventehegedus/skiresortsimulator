@@ -6,6 +6,7 @@ import type { GameState, Point } from '@/lib/types';
 import { Geo, rgb, type RGB } from './geo';
 import type { V3 } from './math';
 import { mapToScene } from './picking';
+import type { Layer } from '@/store/game';
 
 type HeightAt = (x: number, z: number) => number | null;
 const SEL = rgb('#f0c77b'),
@@ -24,6 +25,7 @@ export function buildObjects(
   draft: Point[],
   selected: Ref | null,
   heightAt: HeightAt,
+  layer: Layer = 'terrain',
 ): Geo {
   const g = new Geo();
   const at = (p: Point, off = 0.18): V3 => {
@@ -33,15 +35,23 @@ export function buildObjects(
   /** Terrain-following polyline sampled every ~16 map units. */
   const follow = (pts: Point[], off: number): V3[] =>
     routeSteps(pts).flatMap((s, i) => (i === 0 ? [at(s.a, off), at(s.b, off)] : [at(s.b, off)]));
+  const toScene = (r: number) => (r / CONFIG.world.width) * CONFIG.render.sceneX;
   const isSel = (type: Ref['type'], id: number) => selected?.type === type && selected.id === id;
 
   for (const p of game.pistes) {
     const steps = routeSteps(p.points);
+    // Crowding layer: the whole network is tinted by yesterday's crowding; difficulty layer draws pistes wider.
+    const crowd = rgb(
+      game.prevCrowding < 40 ? '#5fbf8a' : game.prevCrowding < 70 ? '#e0b040' : '#e0604f',
+    );
+    const width = layer === 'difficulty' ? 1.5 : 0.9;
     steps.forEach((s, i) =>
       g.ribbon(
         [at(s.a, 0.14), at(s.b, 0.14)],
-        0.9,
-        rgb(DIFFICULTY_COLORS[p.segments[i]?.difficulty ?? p.rating]),
+        width,
+        layer === 'crowding'
+          ? crowd
+          : rgb(DIFFICULTY_COLORS[p.segments[i]?.difficulty ?? p.rating]),
       ),
     );
     if (isSel('piste', p.id)) g.ribbon(follow(p.points, 0.22), 1.3, SEL);
@@ -76,7 +86,9 @@ export function buildObjects(
   }
   for (const l of game.lines) {
     const col = l.kind === 'water' ? WATER_COL : POWER_COL;
-    g.ribbon(follow(l.points, 0.2), 0.35, col);
+    const hot =
+      (layer === 'water' && l.kind === 'water') || (layer === 'power' && l.kind === 'power');
+    g.ribbon(follow(l.points, 0.2), hot ? 0.8 : 0.35, col);
     if (isSel('line', l.id)) g.ribbon(follow(l.points, 0.16), 1, SEL);
   }
   for (const s of game.sources) {
@@ -87,6 +99,16 @@ export function buildObjects(
       s.kind === 'water' ? rgb('#4a9fbf') : rgb('#d0a34d'),
     );
   }
+  // Layer overlays: coverage rings that show what each object reaches.
+  if (layer === 'lifts')
+    for (const l of game.lifts)
+      for (const e of [l.points[0]!, l.points[l.points.length - 1]!])
+        ring(g, e, toScene(CONFIG.layers.liftHalo), rgb('#9b7fd6'), heightAt);
+  if (layer === 'services')
+    for (const s of game.services)
+      ring(g, s, toScene(CONFIG.services[s.kind].radius), rgb(SERVICE_COLORS[s.kind]), heightAt);
+  if (layer === 'snowmaking')
+    for (const c of game.cannons) ring(g, c, toScene(c.radius), rgb('#47b8dc'), heightAt);
   // Draft route and its points.
   if (draft.length) {
     if (draft.length > 1) g.ribbon(follow(draft, 0.3), 0.7, DRAFT);

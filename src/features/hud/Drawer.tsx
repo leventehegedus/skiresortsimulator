@@ -9,7 +9,8 @@ import { COPY } from '@/content/copy';
 import { cannonRadius, isUnlocked } from '@/lib/build/costs';
 import { CONFIG, type CannonKey, type LiftKey, type ServiceKey } from '@/lib/config';
 import { money } from '@/lib/format';
-import { UTILITY_TOOLS, useGame, type Tool } from '@/store/game';
+import { UTILITY_TOOLS, useGame, type Layer, type Tool } from '@/store/game';
+import { snowCoverage } from '@/lib/progress/milestones';
 import { balance } from '@/lib/utilities/network';
 import type { PlantKey } from '@/lib/config';
 import { Inspector } from './Inspector';
@@ -133,6 +134,8 @@ export function Drawer() {
 
       {UTILITY_TOOLS.includes(tool) && <Utilities />}
 
+      {tool === 'layers' && <LayersPane />}
+
       {tool === 'select' && <Inspector />}
     </aside>
   );
@@ -207,6 +210,66 @@ function Utilities() {
       >
         {COPY.game.changeMountain}
       </button>
+    </section>
+  );
+}
+
+const LAYERS: Layer[] = [
+  'terrain',
+  'elevation',
+  'slope',
+  'aspect',
+  'difficulty',
+  'lifts',
+  'snowmaking',
+  'services',
+  'environment',
+  'crowding',
+  'water',
+  'power',
+];
+
+function LayersPane() {
+  const { layer, setLayer, game: g } = useGame();
+  const b = balance(g!);
+  return (
+    <section className="space-y-3">
+      <div role="radiogroup" aria-label="Map layer" className="grid grid-cols-2 gap-2">
+        {LAYERS.map((l) => (
+          <button
+            key={l}
+            type="button"
+            role="radio"
+            aria-checked={layer === l}
+            onClick={() => setLayer(l)}
+            className={row(layer === l, false)}
+          >
+            <strong>{COPY.layerNames[l]}</strong>
+          </button>
+        ))}
+      </div>
+      <div className="rounded-xl bg-panel-2 p-3 text-sm">
+        <strong className="block">{COPY.layerNames[layer]}</strong>
+        <span className="text-muted">{COPY.layerLegend[layer]}</span>
+        {layer === 'water' && (
+          <p className="mt-2">
+            {Math.round(b.water)} / {b.waterSupply} m³ · {b.connectedWaterAssets}/{b.waterAssets}{' '}
+            assets connected
+          </p>
+        )}
+        {layer === 'power' && (
+          <p className="mt-2">
+            {Math.round(b.power)} / {Math.round(b.powerSupply)} kWh · {b.connectedPowerAssets}/
+            {b.powerAssets} assets connected
+          </p>
+        )}
+        {layer === 'snowmaking' && (
+          <p className="mt-2">Coverage {snowCoverage(g!)}% of piste length</p>
+        )}
+        {layer === 'crowding' && (
+          <p className="mt-2">Yesterday {Math.round(g!.prevCrowding)}% crowded</p>
+        )}
+      </div>
     </section>
   );
 }

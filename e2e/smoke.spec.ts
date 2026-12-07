@@ -108,3 +108,37 @@ test('run days at 4x, change a budget, read the finance modal', async ({ page })
   await expect(page.locator('header').first()).toContainText('Day2', { timeout: 6000 });
   await page.getByRole('button', { name: 'Pause' }).click();
 });
+
+test('every map layer changes the picture; development modal opens', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: /Start building resort/ }).click();
+  const canvas = page.locator('canvas').first();
+  await page.getByRole('button', { name: 'Layers', exact: true }).click();
+  const seen = new Set<string>();
+  for (const name of [
+    'Terrain',
+    'Elevation',
+    'Slope steepness',
+    'Slope aspect',
+    'Environment',
+    'Snowmaking',
+    'Water network',
+    'Power network',
+    'Piste difficulty',
+  ]) {
+    await page.getByRole('radio', { name, exact: true }).click();
+    await page.waitForTimeout(150);
+    seen.add((await canvas.screenshot()).toString('base64'));
+  }
+  expect(seen.size).toBeGreaterThanOrEqual(8); // layers with no objects may match the plain ground
+  await page.getByRole('radio', { name: 'Slope steepness', exact: true }).click();
+  await page.waitForTimeout(150);
+  await page.screenshot({ path: 'test-results/layer-slope.png' });
+
+  await page.getByRole('button', { name: 'Develop', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: /Development/ });
+  await expect(dialog).toContainText('0 / 21');
+  await expect(dialog.getByRole('button', { name: 'Unlock' }).first()).toBeDisabled();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+});
