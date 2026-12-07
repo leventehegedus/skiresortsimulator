@@ -20,7 +20,7 @@ export function MapSelect() {
   const { pickedMap, pick, start, goHome } = useGame();
   const [name, setName] = useState('');
   return (
-    <main className="h-screen overflow-auto bg-[radial-gradient(ellipse_at_50%_20%,rgba(55,105,129,.45),rgba(5,13,22,.96)_68%)] p-5">
+    <main className="h-full overflow-auto bg-[radial-gradient(ellipse_at_50%_20%,rgba(55,105,129,.45),rgba(5,13,22,.96)_68%)] p-5">
       <div className="mx-auto max-w-6xl">
         <h1 className="mb-1 text-2xl font-bold">{COPY.mapSelect.title}</h1>
         <p className="mb-5 text-sm text-muted">{COPY.mapSelect.subtitle}</p>
@@ -58,7 +58,7 @@ export function MapSelect() {
             );
           })}
         </div>
-        <div className="mt-6 flex flex-wrap items-center gap-3">
+        <div className="sticky bottom-0 -mx-5 mt-6 flex flex-wrap items-center gap-3 bg-bg/90 px-5 py-3 backdrop-blur">
           <label className="flex items-center gap-2 text-sm">
             {COPY.home.nameLabel}
             <input

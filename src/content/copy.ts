@@ -33,7 +33,11 @@ export const COPY = {
   game: {
     noWebgl:
       'This game needs WebGL 2, which your browser or device does not provide. Try a current version of Chrome, Firefox, Safari or Edge.',
-    hint: 'Drag to move · right-drag to orbit · wheel to zoom',
+    hint: 'Drag: move · right-drag: rotate · wheel or pinch: zoom',
+    rotateLeft: 'Rotate left',
+    rotateRight: 'Rotate right',
+    tiltUp: 'Tilt up',
+    tiltDown: 'Tilt down',
     zoomIn: 'Zoom in',
     zoomOut: 'Zoom out',
     fullscreen: 'Fullscreen',

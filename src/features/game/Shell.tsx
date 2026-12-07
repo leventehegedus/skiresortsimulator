@@ -45,7 +45,7 @@ export function Shell() {
     return () => clearInterval(id);
   }, [running, speed]);
   return (
-    <div className="flex h-screen w-screen flex-col overflow-hidden">
+    <div className="flex h-full w-full flex-col overflow-hidden">
       <TopBar />
       <div className="relative flex min-h-0 flex-1">
         <Rail onToggleDrawer={() => setDrawer(true)} />

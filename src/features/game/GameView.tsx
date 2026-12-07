@@ -195,7 +195,10 @@ export function GameView() {
       const o = [...pointers.current.entries()].find(([id]) => id !== e.pointerId)?.[1] ?? prev;
       const before = Math.hypot(prev.x - o.x, prev.y - o.y),
         after = Math.hypot(e.clientX - o.x, e.clientY - o.y);
-      if (before > 0) set(zoomBy(camRef.current, after / before));
+      // Two fingers: pinch zooms, the midpoint drags the map.
+      let c = camRef.current;
+      if (before > 0) c = zoomBy(c, after / before);
+      set(pan(c, dx / 2, dy / 2, h));
       return;
     }
     if (!d) return;
@@ -298,6 +301,9 @@ export function GameView() {
           <span className="rounded-2xl bg-[rgba(248,252,250,.88)] px-3 py-1">
             {COPY.tools[tool].hint}
           </span>
+          <span className="hidden rounded-2xl bg-[rgba(248,252,250,.88)] px-3 py-1 md:inline">
+            {COPY.game.hint}
+          </span>
           <span aria-label={`Scale ${bar.label}`} className="flex shrink-0 flex-col items-start">
             <span
               style={{ width: bar.px }}
@@ -307,6 +313,38 @@ export function GameView() {
           </span>
         </div>
         <div className="flex flex-wrap justify-end gap-2">
+          <button
+            type="button"
+            className={btn}
+            aria-label={COPY.game.rotateLeft}
+            onClick={() => set(orbit(camRef.current, -40, 0))}
+          >
+            ⟲
+          </button>
+          <button
+            type="button"
+            className={btn}
+            aria-label={COPY.game.rotateRight}
+            onClick={() => set(orbit(camRef.current, 40, 0))}
+          >
+            ⟳
+          </button>
+          <button
+            type="button"
+            className={btn}
+            aria-label={COPY.game.tiltUp}
+            onClick={() => set(orbit(camRef.current, 0, -20))}
+          >
+            ↥
+          </button>
+          <button
+            type="button"
+            className={btn}
+            aria-label={COPY.game.tiltDown}
+            onClick={() => set(orbit(camRef.current, 0, 20))}
+          >
+            ↧
+          </button>
           <button
             type="button"
             className={btn}
