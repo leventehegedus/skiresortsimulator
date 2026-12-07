@@ -64,6 +64,8 @@ export interface UtilityLine {
   points: Point[];
   lengthKm: number;
   cost: number;
+  /** The source this line is (transitively) fed from. */
+  sourceId: number;
 }
 export interface ResortEvent {
   id: number;

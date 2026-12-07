@@ -1,0 +1,179 @@
+import { CONFIG } from '../config';
+import { distToPath } from '../geometry';
+import { utilityLineCost } from '../build/costs';
+import { routeLengthKm } from '../build/piste';
+import type {
+  Cannon,
+  Lift,
+  Point,
+  Service,
+  UtilityKind,
+  UtilityLine,
+  UtilitySource,
+} from '../types';
+
+export interface UtilityWorld {
+  sources: UtilitySource[];
+  lines: UtilityLine[];
+  lifts: Lift[];
+  cannons: Cannon[];
+  services: Service[];
+}
+const R = CONFIG.utilities.reach;
+
+const sourceReach = (s: UtilitySource): number => (s.builtIn ? R.builtIn : R.built);
+const d2 = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
+
+/** Id of the nearest source that feeds this point directly or through a line, else null. */
+export function findSource(
+  w: UtilityWorld,
+  kind: UtilityKind,
+  p: Point,
+  lineReach: number = R.lineStart,
+): number | null {
+  let best: number | null = null,
+    bd = Infinity;
+  for (const s of w.sources) {
+    if (s.kind !== kind) continue;
+    const d = d2(p, s);
+    if (d < sourceReach(s) && d < bd) {
+      bd = d;
+      best = s.id;
+    }
+  }
+  if (best !== null) return best;
+  for (const l of w.lines)
+    if (l.kind === kind && distToPath(p, l.points) <= lineReach) return l.sourceId;
+  return null;
+}
+export const isConnected = (w: UtilityWorld, kind: UtilityKind, p: Point, reach: number): boolean =>
+  findSource(w, kind, p, reach) !== null;
+
+export const liftConnected = (w: UtilityWorld, l: Lift): boolean =>
+  l.points.some((p) => isConnected(w, 'power', p, R.lift));
+export const cannonConnected = (w: UtilityWorld, c: Cannon, kind: UtilityKind): boolean =>
+  isConnected(w, kind, c, R.cannon);
+export const serviceConnected = (w: UtilityWorld, s: Service, kind: UtilityKind): boolean =>
+  isConnected(w, kind, s, R.service);
+
+export const serviceWorks = (w: UtilityWorld, s: Service): boolean =>
+  serviceConnected(w, s, 'power') &&
+  (!CONFIG.waterServices.includes(s.kind) || serviceConnected(w, s, 'water'));
+export const cannonHasUtilities = (w: UtilityWorld, c: Cannon): boolean =>
+  cannonConnected(w, c, 'water') && cannonConnected(w, c, 'power');
+
+export interface UtilityBalance {
+  water: number;
+  power: number;
+  waterSupply: number;
+  powerSupply: number;
+  plantCapacity: number;
+  waterAssets: number;
+  powerAssets: number;
+  connectedWaterAssets: number;
+  connectedPowerAssets: number;
+  /** min(1, supply / demand) per kind */
+  waterRatio: number;
+  powerRatio: number;
+}
+
+export function balance(w: UtilityWorld): UtilityBalance {
+  let water = 0,
+    power = 0,
+    waterAssets = 0,
+    powerAssets = 0,
+    cWater = 0,
+    cPower = 0;
+  for (const s of w.services) {
+    const def = CONFIG.services[s.kind];
+    if (def.water) {
+      waterAssets++;
+      if (serviceConnected(w, s, 'water')) cWater++;
+    }
+    if (def.power) {
+      powerAssets++;
+      if (serviceConnected(w, s, 'power')) cPower++;
+    }
+    if (serviceWorks(w, s)) {
+      water += def.water;
+      power += def.power;
+    }
+  }
+  for (const c of w.cannons) {
+    waterAssets++;
+    powerAssets++;
+    if (cannonConnected(w, c, 'water')) cWater++;
+    if (cannonConnected(w, c, 'power')) cPower++;
+    if (cannonHasUtilities(w, c)) {
+      water += CONFIG.cannons.water;
+      power += CONFIG.cannons.power;
+    }
+  }
+  for (const l of w.lifts) {
+    powerAssets++;
+    if (liftConnected(w, l)) {
+      cPower++;
+      power += CONFIG.lifts[l.kind].power;
+    }
+  }
+  const sum = (k: UtilityKind) =>
+    w.sources.filter((s) => s.kind === k).reduce((a, s) => a + s.capacity, 0);
+  const waterSupply = sum('water'),
+    powerSupply = sum('power');
+  return {
+    water,
+    power,
+    waterSupply,
+    powerSupply,
+    plantCapacity: w.sources.filter((s) => s.plant).reduce((a, s) => a + s.capacity, 0),
+    waterAssets,
+    powerAssets,
+    connectedWaterAssets: cWater,
+    connectedPowerAssets: cPower,
+    waterRatio: water > 0 ? Math.min(1, waterSupply / water) : 1,
+    powerRatio: power > 0 ? Math.min(1, powerSupply / power) : 1,
+  };
+}
+
+/** Disconnected water and power attachments (for the satisfaction penalty). */
+export const missingConnections = (b: UtilityBalance): number =>
+  b.waterAssets - b.connectedWaterAssets + (b.powerAssets - b.connectedPowerAssets);
+
+/** Operating lift capacity per hour: powered lifts, scaled by power supply, +12% with lift_control. */
+export function liftCapacity(
+  w: UtilityWorld,
+  unlocked: readonly string[],
+  b: UtilityBalance = balance(w),
+): number {
+  const sum = w.lifts.reduce(
+    (s, l) => s + (liftConnected(w, l) ? CONFIG.lifts[l.kind].capacity : 0),
+    0,
+  );
+  return Math.floor(
+    sum * b.powerRatio * (unlocked.includes('lift_control') ? CONFIG.satisfaction.liftControl : 1),
+  );
+}
+
+export type LineCheck =
+  { ok: true; sourceId: number; cost: number; lengthKm: number } | { ok: false; reason: string };
+
+/** A line must start near a source or line of the same kind. */
+export function planLine(w: UtilityWorld, kind: UtilityKind, pts: Point[]): LineCheck {
+  if (pts.length < 2 || pts.length > CONFIG.utilityLine.maxPoints)
+    return { ok: false, reason: `A line needs 2 to ${CONFIG.utilityLine.maxPoints} points.` };
+  const sourceId = findSource(w, kind, pts[0]!);
+  if (sourceId === null)
+    return { ok: false, reason: `Start the ${kind} line next to a ${kind} source or line.` };
+  const lengthKm = routeLengthKm(pts);
+  return { ok: true, sourceId, lengthKm, cost: utilityLineCost(kind, lengthKm) };
+}
+
+/** Removes a built source and every line fed from it. Built-in sources cannot be removed. */
+export function removeSource(w: UtilityWorld, id: number): boolean {
+  const s = w.sources.find((x) => x.id === id);
+  if (!s || s.builtIn) return false;
+  w.sources.splice(w.sources.indexOf(s), 1);
+  for (let i = w.lines.length - 1; i >= 0; i--)
+    if (w.lines[i]!.sourceId === id) w.lines.splice(i, 1);
+  return true;
+}
