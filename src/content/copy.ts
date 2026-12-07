@@ -183,6 +183,14 @@ export const COPY = {
     water: 'Water pipes and sources highlighted',
     power: 'Power lines and sources highlighted',
   },
+  save: {
+    confirmLoad: 'Loading replaces the current resort with your last save. Continue?',
+    confirmReset:
+      'Reset clears the whole resort: buildings, parks, events, bus, credit and progress. Continue?',
+    autosave:
+      'The resort saves automatically after each day and each build action, in this browser only.',
+    continue: 'Continue saved resort',
+  },
   hud: {
     funds: 'Funds',
     pisteKm: 'Piste',

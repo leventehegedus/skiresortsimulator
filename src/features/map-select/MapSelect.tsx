@@ -1,8 +1,9 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { MAPS } from '@/content/maps';
 import { COPY } from '@/content/copy';
 import type { MapId } from '@/lib/config';
 import { useGame } from '@/store/game';
+import { loadLocal, hasLocalSave } from '@/store/persist';
 import { drawPreview, mapIds } from './preview';
 
 function Preview({ id }: { id: MapId }) {
@@ -16,7 +17,14 @@ function Preview({ id }: { id: MapId }) {
 }
 
 export function MapSelect() {
-  const { pickedMap, pick, start } = useGame();
+  const { pickedMap, pick, start, loadState } = useGame();
+  const [error, setError] = useState<string | null>(null);
+  const saved = hasLocalSave();
+  const resume = () => {
+    const r = loadLocal();
+    if (r?.ok) loadState(r.state);
+    else setError(r ? r.error : 'No saved resort found.');
+  };
   return (
     <main className="min-h-screen overflow-auto bg-[radial-gradient(ellipse_at_50%_20%,rgba(55,105,129,.45),rgba(5,13,22,.96)_68%)] p-5">
       <div className="mx-auto max-w-6xl">
@@ -56,13 +64,29 @@ export function MapSelect() {
             );
           })}
         </div>
-        <button
-          type="button"
-          onClick={start}
-          className="mt-6 rounded-xl bg-ice-strong px-6 py-3 font-semibold text-bg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ice"
-        >
-          {COPY.mapSelect.start}
-        </button>
+        <div className="mt-6 flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            onClick={start}
+            className="rounded-xl bg-ice-strong px-6 py-3 font-semibold text-bg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ice"
+          >
+            {COPY.mapSelect.start}
+          </button>
+          {saved && (
+            <button
+              type="button"
+              onClick={resume}
+              className="rounded-xl border border-ice-strong px-6 py-3 font-semibold text-ice focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ice"
+            >
+              {COPY.save.continue}
+            </button>
+          )}
+        </div>
+        {error && (
+          <p role="alert" className="mt-3 text-danger">
+            {error}
+          </p>
+        )}
       </div>
     </main>
   );

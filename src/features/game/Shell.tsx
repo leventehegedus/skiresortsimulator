@@ -12,7 +12,8 @@ import { CONFIG } from '@/lib/config';
 import { GameView } from './GameView';
 
 export function Shell() {
-  const [drawer, setDrawer] = useState(true);
+  const [drawer, setDrawer] = useState(() => window.innerWidth >= 1050);
+  const [info, setInfo] = useState(false);
   const running = useGame((s) => s.running);
   const speed = useGame((s) => s.speed);
   const modal = useGame((s) => s.modal);
@@ -31,22 +32,39 @@ export function Shell() {
       <div className="relative flex min-h-0 flex-1">
         <Rail onToggleDrawer={() => setDrawer(true)} />
         {drawer && (
-          <div className="absolute inset-y-0 left-[66px] z-30 flex min-[820px]:static">
+          <div className="absolute inset-y-0 left-[66px] z-30 flex min-[1050px]:static">
             <Drawer />
             <button
               type="button"
               aria-label="Close panel"
               onClick={() => setDrawer(false)}
-              className="h-10 w-10 bg-panel text-muted min-[820px]:hidden"
+              className="h-10 w-10 bg-panel text-muted min-[1050px]:hidden"
             >
               ×
             </button>
           </div>
         )}
-        <div className="relative min-w-0 flex-1">
+        <div
+          className="relative min-w-0 flex-1"
+          onPointerDownCapture={() => {
+            // On tablets the panels overlay the map, so touching the map puts them away.
+            if (window.innerWidth < 1050) {
+              setDrawer(false);
+              setInfo(false);
+            }
+          }}
+        >
           <GameView />
           <DraftBox />
           <Toast />
+          <button
+            type="button"
+            aria-expanded={info}
+            onClick={() => setInfo(!info)}
+            className="absolute right-3 top-20 z-30 rounded-lg bg-panel/90 px-3 py-1.5 text-sm min-[1050px]:hidden"
+          >
+            {info ? 'Hide info' : 'Resort info'}
+          </button>
           {!drawer && (
             <button
               type="button"
@@ -57,7 +75,7 @@ export function Shell() {
             </button>
           )}
         </div>
-        <RightPanel />
+        <RightPanel open={info} />
         {modal === 'finance' && <FinanceModal />}
         {modal === 'dev' && <DevModal />}
       </div>

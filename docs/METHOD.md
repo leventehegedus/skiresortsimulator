@@ -9,3 +9,4 @@ All numbers are in `src/lib/config.ts`. Tests: `src/lib/**/*.test.ts`, fixtures 
 - **Demand** `sim/demand.ts`, **finance** `sim/finance.ts`, **credit** `sim/credit.ts`, **weather and snow** `sim/weather.ts`, **satisfaction** `sim/satisfaction.ts`, **day step** `sim/day.ts` follow section 3C in order.
 - **Progress** `progress/`: development tree purchase, 21 milestones, events, bus.
 - **Social** `social/posts.ts`; **save** `save/schema.ts` (Zod, versioned, never throws).
+- **Release 2 additions:** `sim/budgets.ts` (slider clamping), `sim/satisfaction.ts` (`satisfactionTerms` drive both the formula and the factors panel), `progress/milestones.ts` (`milestoneProgress`), upgrade multipliers in `config.upgrades`, operating-cost `costs.scale`, milestone `milestonePointsMult`.

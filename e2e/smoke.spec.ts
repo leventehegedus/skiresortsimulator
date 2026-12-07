@@ -142,3 +142,43 @@ test('every map layer changes the picture; development modal opens', async ({ pa
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();
 });
+
+test('smoke: build, run a day, save, reload, load', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: /Start building resort/ }).click();
+  const box = (await page.locator('canvas').first().boundingBox())!;
+  const cx = box.x + box.width / 2,
+    cy = box.y + box.height / 2;
+  await page.getByRole('button', { name: 'Lifts', exact: true }).click();
+  await page.mouse.click(cx - 40, cy + 100);
+  await page.mouse.click(cx + 10, cy - 10);
+  await page.keyboard.press('Enter');
+  await page.getByRole('button', { name: 'Pistes', exact: true }).click();
+  await page.mouse.click(cx + 10, cy - 10);
+  await page.mouse.click(cx - 40, cy + 100);
+  await page.keyboard.press('Enter');
+  await page.getByRole('radio', { name: '4×' }).click();
+  await page.getByRole('button', { name: 'Start simulation' }).click();
+  await expect(page.locator('header').first()).toContainText('Day2', { timeout: 6000 });
+  await page.getByRole('button', { name: 'Pause' }).click();
+
+  page.once('dialog', (d) => void d.accept());
+  await page.reload();
+  await page.getByRole('button', { name: 'Continue saved resort' }).click();
+  await expect(page.locator('header').first()).toContainText('Day2');
+  await expect(page.getByLabel('Resort intelligence')).toContainText('Pistes1');
+});
+
+test('a corrupt save shows an error and does not crash', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/');
+  await page.evaluate(() =>
+    localStorage.setItem('alpine-architect-save', '{"version":1,"state":{broken'),
+  );
+  await page.reload();
+  await page.getByRole('button', { name: 'Continue saved resort' }).click();
+  await expect(page.getByRole('alert')).toContainText('save file');
+  await expect(page.getByRole('radio')).toHaveCount(5);
+  expect(errors).toEqual([]);
+});
