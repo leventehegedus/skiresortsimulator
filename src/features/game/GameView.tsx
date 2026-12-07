@@ -1,7 +1,11 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { MAPS } from '@/content/maps';
 import { COPY } from '@/content/copy';
+import { findObjectAt } from '@/lib/build/select';
 import { elevationAt } from '@/lib/terrain/elevation';
+import { cannonHasUtilities, liftConnected, serviceWorks } from '@/lib/utilities/network';
+import type { V3 } from '@/render/math';
+import { buildObjects } from '@/render/objects';
 import { drawOverlay } from '@/render/overlay';
 import {
   defaultCamera,
@@ -12,7 +16,7 @@ import {
   zoomBy,
   type Camera,
 } from '@/render/camera';
-import { pickTerrain, sceneToMap } from '@/render/picking';
+import { mapToScene, pickTerrain, sceneToMap } from '@/render/picking';
 import { Renderer } from '@/render/renderer';
 import { scaleBar } from '@/render/scale';
 import { getTerrain } from '@/store/terrain';
@@ -26,7 +30,9 @@ interface Cursor {
 
 export function GameView() {
   const game = useGame((s) => s.game)!;
-  const back = useGame((s) => s.backToSelect);
+  const tool = useGame((s) => s.tool);
+  const draft = useGame((s) => s.draft);
+  const selected = useGame((s) => s.selected);
   const map = MAPS[game.mapId]!;
   const glRef = useRef<HTMLCanvasElement>(null);
   const ovRef = useRef<HTMLCanvasElement>(null);
@@ -37,9 +43,25 @@ export function GameView() {
   const [bar, setBar] = useState({ px: 80, label: '' });
   const dirty = useRef(true);
   const pointers = useRef(new Map<number, { x: number; y: number }>());
-  const drag = useRef<{ moved: number; button: number; shift: boolean } | null>(null);
-
+  const drag = useRef<{ moved: number; button: number; shift: boolean; touch: boolean } | null>(
+    null,
+  );
   const terrain = getTerrain(game.mapId);
+
+  // Objects without power or water connections get a marker on the overlay.
+  const offline = useMemo<V3[]>(() => {
+    const pts: V3[] = [];
+    const add = (x: number, y: number) => {
+      const [sx, sz] = mapToScene(x, y);
+      pts.push([sx, (terrain.mesh.heightAt(sx, sz) ?? 0) + 2.2, sz]);
+    };
+    for (const l of game.lifts) if (!liftConnected(game, l)) add(l.points[0]!.x, l.points[0]!.y);
+    for (const c of game.cannons) if (!cannonHasUtilities(game, c)) add(c.x, c.y);
+    for (const s of game.services) if (!serviceWorks(game, s)) add(s.x, s.y);
+    return pts;
+  }, [game, terrain]);
+  const offlineRef = useRef(offline);
+  offlineRef.current = offline;
 
   useEffect(() => {
     const canvas = glRef.current!;
@@ -53,6 +75,14 @@ export function GameView() {
     }
     rendererRef.current = renderer;
     renderer.setTerrain(terrain.mesh);
+    renderer.setObjects(
+      buildObjects(
+        useGame.getState().game!,
+        useGame.getState().draft,
+        useGame.getState().selected,
+        terrain.mesh.heightAt,
+      ).vertices,
+    );
     const ctx = ovRef.current!.getContext('2d')!;
     let raf = 0;
     const frame = () => {
@@ -66,7 +96,7 @@ export function GameView() {
         ov.width = w;
         ov.height = h;
       }
-      drawOverlay(ctx, camRef.current, map, terrain.mesh.heightAt, w, h);
+      drawOverlay(ctx, camRef.current, map, terrain.mesh.heightAt, w, h, offlineRef.current);
       setBar(scaleBar(camRef.current, canvas.clientHeight));
     };
     frame();
@@ -81,6 +111,13 @@ export function GameView() {
       rendererRef.current = null;
     };
   }, [terrain, map]);
+
+  useEffect(() => {
+    rendererRef.current?.setObjects(
+      buildObjects(game, draft, selected, terrain.mesh.heightAt).vertices,
+    );
+    dirty.current = true;
+  }, [game, draft, selected, terrain]);
 
   const set = (c: Camera) => {
     camRef.current = c;
@@ -105,7 +142,12 @@ export function GameView() {
   const onDown = (e: React.PointerEvent) => {
     (e.currentTarget as Element).setPointerCapture(e.pointerId);
     pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    drag.current = { moved: 0, button: e.button, shift: e.shiftKey };
+    drag.current = {
+      moved: 0,
+      button: e.button,
+      shift: e.shiftKey,
+      touch: e.pointerType === 'touch',
+    };
   };
   const onMove = (e: React.PointerEvent) => {
     const prev = pointers.current.get(e.pointerId);
@@ -116,25 +158,34 @@ export function GameView() {
     const dx = e.clientX - prev.x,
       dy = e.clientY - prev.y;
     pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (drag.current) drag.current.moved += Math.abs(dx) + Math.abs(dy);
+    const d = drag.current;
+    if (d) d.moved += Math.abs(dx) + Math.abs(dy);
     const h = glRef.current!.clientHeight;
     if (pointers.current.size >= 2) {
-      // Pinch: compare distance between the two pointers before and after this move.
-      const pts = [...pointers.current.values()],
-        others = [...pointers.current.entries()]
-          .filter(([id]) => id !== e.pointerId)
-          .map(([, p]) => p);
-      const o = others[0] ?? pts[0]!;
+      const o = [...pointers.current.entries()].find(([id]) => id !== e.pointerId)?.[1] ?? prev;
       const before = Math.hypot(prev.x - o.x, prev.y - o.y),
         after = Math.hypot(e.clientX - o.x, e.clientY - o.y);
       if (before > 0) set(zoomBy(camRef.current, after / before));
-    } else if (drag.current?.shift) set(pan(camRef.current, dx, dy, h));
-    else set(orbit(camRef.current, dx, dy));
+      return;
+    }
+    if (!d) return;
+    // Right/middle drag always orbits; left drag orbits in select mode and on touch.
+    const canOrbit = d.button !== 0 || tool === 'select' || d.touch;
+    if (d.shift) set(pan(camRef.current, dx, dy, h));
+    else if (canOrbit) set(orbit(camRef.current, dx, dy));
   };
   const onUp = (e: React.PointerEvent) => {
     pointers.current.delete(e.pointerId);
-    if (drag.current && drag.current.moved < 4 && drag.current.button === 0)
-      setCursor(pickAt(e.clientX, e.clientY));
+    const d = drag.current;
+    if (d && d.moved < 6 && d.button === 0 && pointers.current.size === 0) {
+      const c = pickAt(e.clientX, e.clientY);
+      setCursor(c);
+      if (c) {
+        const st = useGame.getState();
+        if (st.tool === 'select') st.select(findObjectAt(st.game!, { x: c.x, y: c.y }));
+        else st.click({ x: c.x, y: c.y });
+      }
+    }
     if (pointers.current.size === 0) drag.current = null;
   };
   const onWheel = (e: React.WheelEvent) =>
@@ -143,7 +194,8 @@ export function GameView() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.target as HTMLElement).closest('input,select,textarea')) return;
-      const c = camRef.current;
+      const c = camRef.current,
+        st = useGame.getState();
       if (e.key === '+' || e.key === '=') set(zoomBy(c, 1.15));
       else if (e.key === '-') set(zoomBy(c, 1 / 1.15));
       else if (e.key === 'ArrowLeft') set(orbit(c, -20, 0));
@@ -151,13 +203,19 @@ export function GameView() {
       else if (e.key === 'ArrowUp') set(orbit(c, 0, -20));
       else if (e.key === 'ArrowDown') set(orbit(c, 0, 20));
       else if (e.key === '0') set(resetCamera());
+      else if (e.key === 'Enter') st.finishDraft();
+      else if (e.key === 'Escape') {
+        if (st.draft.length) st.cancelDraft();
+        else if (st.tool !== 'select') st.setTool('select');
+        else st.select(null);
+      } else if (e.key === 'Delete' || e.key === 'Backspace') st.demolishSelected();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
   const changeMountain = () => {
-    if (window.confirm(COPY.game.confirmChange)) back();
+    if (window.confirm(COPY.game.confirmChange)) useGame.getState().backToSelect();
   };
   const fullscreen = () => {
     void document.documentElement.requestFullscreen?.();
@@ -167,15 +225,15 @@ export function GameView() {
 
   if (failed)
     return (
-      <main className="grid min-h-screen place-items-center p-6 text-center">
+      <div className="grid h-full place-items-center p-6 text-center">
         <p role="alert" className="max-w-md">
           {COPY.game.noWebgl}
         </p>
-      </main>
+      </div>
     );
 
   return (
-    <main className="relative h-screen w-screen overflow-hidden bg-[#c7e0ef]">
+    <div className="absolute inset-0 overflow-hidden bg-[#c7e0ef]">
       <canvas
         ref={glRef}
         className="absolute inset-0 h-full w-full touch-none"
@@ -192,7 +250,7 @@ export function GameView() {
         className="pointer-events-none absolute inset-0 h-full w-full"
         aria-hidden="true"
       />
-      <div className="absolute left-3 top-3 flex flex-wrap gap-2 text-xs font-semibold text-[#294354]">
+      <div className="pointer-events-none absolute left-3 top-3 flex flex-wrap gap-2 text-xs font-semibold text-[#294354]">
         <span className="rounded-full bg-[rgba(248,252,250,.88)] px-3 py-1">
           {map.name} · {map.region}
         </span>
@@ -202,43 +260,47 @@ export function GameView() {
           </span>
         )}
       </div>
-      <div className="absolute bottom-3 left-3 flex items-center gap-3 text-xs font-semibold text-[#294354]">
-        <span className="rounded-full bg-[rgba(248,252,250,.88)] px-3 py-1">{COPY.game.hint}</span>
-        <span aria-label={`Scale ${bar.label}`} className="flex flex-col items-start">
-          <span
-            style={{ width: bar.px }}
-            className="h-1.5 border-x-2 border-b-2 border-[#294354]"
-          />
-          <span>{bar.label}</span>
-        </span>
+      <div className="absolute inset-x-3 bottom-3 flex flex-wrap items-end justify-between gap-2">
+        <div className="flex min-w-0 max-w-full items-end gap-3 text-xs font-semibold text-[#294354]">
+          <span className="rounded-2xl bg-[rgba(248,252,250,.88)] px-3 py-1">
+            {COPY.tools[tool].hint}
+          </span>
+          <span aria-label={`Scale ${bar.label}`} className="flex shrink-0 flex-col items-start">
+            <span
+              style={{ width: bar.px }}
+              className="h-1.5 border-x-2 border-b-2 border-[#294354]"
+            />
+            <span>{bar.label}</span>
+          </span>
+        </div>
+        <div className="flex flex-wrap justify-end gap-2">
+          <button
+            type="button"
+            className={btn}
+            aria-label={COPY.game.zoomOut}
+            onClick={() => set(zoomBy(camRef.current, 1 / 1.25))}
+          >
+            −
+          </button>
+          <button
+            type="button"
+            className={btn}
+            aria-label={COPY.game.zoomIn}
+            onClick={() => set(zoomBy(camRef.current, 1.25))}
+          >
+            +
+          </button>
+          <button type="button" className={btn} onClick={() => set(resetCamera())}>
+            {COPY.game.resetView}
+          </button>
+          <button type="button" className={btn} onClick={fullscreen}>
+            {COPY.game.fullscreen}
+          </button>
+          <button type="button" className={btn} onClick={changeMountain}>
+            {COPY.game.changeMountain}
+          </button>
+        </div>
       </div>
-      <div className="absolute bottom-3 right-3 flex gap-2">
-        <button
-          type="button"
-          className={btn}
-          aria-label={COPY.game.zoomOut}
-          onClick={() => set(zoomBy(camRef.current, 1 / 1.25))}
-        >
-          −
-        </button>
-        <button
-          type="button"
-          className={btn}
-          aria-label={COPY.game.zoomIn}
-          onClick={() => set(zoomBy(camRef.current, 1.25))}
-        >
-          +
-        </button>
-        <button type="button" className={btn} onClick={() => set(resetCamera())}>
-          {COPY.game.resetView}
-        </button>
-        <button type="button" className={btn} onClick={fullscreen}>
-          {COPY.game.fullscreen}
-        </button>
-        <button type="button" className={btn} onClick={changeMountain}>
-          {COPY.game.changeMountain}
-        </button>
-      </div>
-    </main>
+    </div>
   );
 }

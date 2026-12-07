@@ -1,6 +1,7 @@
 import { CONFIG, type MapId } from '@/lib/config';
 import type { MapDef } from '@/lib/terrain/types';
 import { distanceOf, project, type Camera } from './camera';
+import type { V3 } from './math';
 import { mapToScene } from './picking';
 
 /** Draws summit labels and the compass on the 2D overlay canvas. `heightAt` gives scene height at a scene x,z. */
@@ -11,6 +12,7 @@ export function drawOverlay(
   heightAt: (x: number, z: number) => number | null,
   w: number,
   h: number,
+  offline: V3[] = [],
 ): void {
   ctx.clearRect(0, 0, w, h);
   const floor = CONFIG.maps[map.id as MapId].floor,
@@ -36,6 +38,18 @@ export function drawOverlay(
     ctx.fillText(label, q.x, q.y - 5);
   }
   ctx.globalAlpha = 1;
+  // Offline markers: amber badge above anything missing power or water.
+  for (const p of offline) {
+    const q = project(cam, p, w, h);
+    if (!q) continue;
+    ctx.fillStyle = '#f0c77b';
+    ctx.beginPath();
+    ctx.arc(q.x, q.y, 9, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#294354';
+    ctx.font = '700 12px Inter Variable, system-ui, sans-serif';
+    ctx.fillText('!', q.x, q.y + 4);
+  }
   // Compass: north is -z in scene space.
   const cx = w - 44,
     cy = 44,

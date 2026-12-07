@@ -1,0 +1,101 @@
+import { DIFFICULTY_COLORS, SERVICE_COLORS } from '@/content/labels';
+import { routeSteps } from '@/lib/build/piste';
+import type { Ref } from '@/lib/build/select';
+import { CONFIG } from '@/lib/config';
+import type { GameState, Point } from '@/lib/types';
+import { Geo, rgb, type RGB } from './geo';
+import type { V3 } from './math';
+import { mapToScene } from './picking';
+
+type HeightAt = (x: number, z: number) => number | null;
+const SEL = rgb('#f0c77b'),
+  DRAFT = rgb('#f5d36b');
+const LIFT_COL = rgb('#2f3b46'),
+  TOWER = rgb('#4b5560'),
+  STATION = rgb('#d9e2e8');
+const SNOW_COL = rgb('#eaf6fb'),
+  CANNON_COL = rgb('#4a9fbf');
+
+/** Builds the geometry of everything the player has built, the route draft and the selection. */
+export function buildObjects(
+  game: GameState,
+  draft: Point[],
+  selected: Ref | null,
+  heightAt: HeightAt,
+): Geo {
+  const g = new Geo();
+  const at = (p: Point, off = 0.18): V3 => {
+    const [x, z] = mapToScene(p.x, p.y);
+    return [x, (heightAt(x, z) ?? 0) + off, z];
+  };
+  /** Terrain-following polyline sampled every ~16 map units. */
+  const follow = (pts: Point[], off: number): V3[] =>
+    routeSteps(pts).flatMap((s, i) => (i === 0 ? [at(s.a, off), at(s.b, off)] : [at(s.b, off)]));
+  const isSel = (type: Ref['type'], id: number) => selected?.type === type && selected.id === id;
+
+  for (const p of game.pistes) {
+    const steps = routeSteps(p.points);
+    steps.forEach((s, i) =>
+      g.ribbon(
+        [at(s.a, 0.14), at(s.b, 0.14)],
+        0.9,
+        rgb(DIFFICULTY_COLORS[p.segments[i]?.difficulty ?? p.rating]),
+      ),
+    );
+    if (isSel('piste', p.id)) g.ribbon(follow(p.points, 0.22), 1.3, SEL);
+  }
+  for (const l of game.lifts) {
+    const pts = l.points.map((p) => at(p, 0.4));
+    if (isSel('lift', l.id)) g.ribbon(follow(l.points, 0.3), 1.2, SEL);
+    g.ribbon(pts, 0.18, LIFT_COL);
+    // Towers every ~12% of the path, stations at both ends.
+    const path = follow(l.points, 0);
+    const every = Math.max(1, Math.floor(path.length / 8));
+    path.forEach((p, i) => {
+      if (i % every === 0 && i !== 0 && i !== path.length - 1)
+        g.cylinder([p[0], p[1], p[2]], 1.2, 0.12, 0.08, TOWER, 6);
+    });
+    for (const e of [path[0]!, path[path.length - 1]!])
+      g.box([e[0], e[1] + 0.5, e[2]], [1.6, 1, 1.1], STATION);
+  }
+  for (const c of game.cannons) {
+    const p = at(c, 0);
+    g.cylinder(p, 0.9, 0.22, 0.14, CANNON_COL, 8);
+    g.cylinder([p[0], p[1] + 0.9, p[2]], 0.35, 0.3, 0.05, SNOW_COL, 8);
+    if (isSel('cannon', c.id))
+      ring(g, c, (c.radius / CONFIG.world.width) * CONFIG.render.sceneX, SEL, heightAt);
+  }
+  for (const s of game.services) {
+    const p = at(s, 0),
+      col = rgb(SERVICE_COLORS[s.kind]);
+    g.box([p[0], p[1] + 0.55, p[2]], [1.8, 1.1, 1.4], col);
+    g.cylinder([p[0], p[1] + 1.1, p[2]], 0.5, 1.3, 0.1, rgb('#5a4a42'), 4);
+    if (isSel('service', s.id)) ring(g, s, 2.2, SEL, heightAt);
+  }
+  for (const s of game.sources) {
+    const p = at(s, 0);
+    g.box(
+      [p[0], p[1] + 0.4, p[2]],
+      [1.2, 0.8, 1.2],
+      s.kind === 'water' ? rgb('#4a9fbf') : rgb('#d0a34d'),
+    );
+  }
+  // Draft route and its points.
+  if (draft.length) {
+    if (draft.length > 1) g.ribbon(follow(draft, 0.3), 0.7, DRAFT);
+    draft.forEach((p) => g.cylinder(at(p, 0), 1.1, 0.28, 0.28, DRAFT, 8));
+  }
+  return g;
+}
+
+function ring(g: Geo, c: Point, r: number, col: RGB, heightAt: HeightAt): void {
+  const pts: V3[] = [];
+  const [cx, cz] = mapToScene(c.x, c.y);
+  for (let i = 0; i <= 40; i++) {
+    const a = (i / 40) * Math.PI * 2;
+    const x = cx + Math.cos(a) * r,
+      z = cz + Math.sin(a) * r;
+    pts.push([x, (heightAt(x, z) ?? 0) + 0.3, z]);
+  }
+  g.ribbon(pts, 0.25, col);
+}

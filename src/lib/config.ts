@@ -304,6 +304,7 @@ export const CONFIG = {
   },
   satisfaction: { base: 68, min: 15, max: 98, liftControl: 1.12 },
   speeds: { secondsPerDay: 5, options: [1, 2, 4] },
+  toastMs: 2600,
   history: 90,
   feed: { keep: 72, show: 16, seedPerTopic: 3, perDay: 4 },
   milestones: {

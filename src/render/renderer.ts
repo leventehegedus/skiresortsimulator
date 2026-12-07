@@ -36,6 +36,9 @@ export class Renderer {
   private vbo: WebGLBuffer | null = null;
   private ibo: WebGLBuffer | null = null;
   private indexCount = 0;
+  private objVao: WebGLVertexArrayObject | null = null;
+  private objVbo: WebGLBuffer | null = null;
+  private objCount = 0;
   private uVP: WebGLUniformLocation;
   private uFog: {
     color: WebGLUniformLocation;
@@ -90,6 +93,25 @@ export class Renderer {
     gl.bindVertexArray(null);
   }
 
+  /** Uploads the (small) object geometry: built objects, route draft, selection. */
+  setObjects(vertices: Float32Array): void {
+    const gl = this.gl;
+    if (!this.objVao) {
+      this.objVao = gl.createVertexArray();
+      this.objVbo = gl.createBuffer();
+      gl.bindVertexArray(this.objVao);
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.objVbo);
+      for (let a = 0; a < 3; a++) {
+        gl.enableVertexAttribArray(a);
+        gl.vertexAttribPointer(a, 3, gl.FLOAT, false, 36, a * 12);
+      }
+      gl.bindVertexArray(null);
+    }
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.objVbo);
+    gl.bufferData(gl.ARRAY_BUFFER, vertices, gl.DYNAMIC_DRAW);
+    this.objCount = vertices.length / 9;
+  }
+
   /** Resizes the drawing buffer to the CSS size; returns pixel size. */
   resize(): { w: number; h: number } {
     const dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -120,6 +142,10 @@ export class Renderer {
     gl.uniform1f(this.uFog.max, F.max);
     gl.bindVertexArray(this.vao);
     gl.drawElements(gl.TRIANGLES, this.indexCount, gl.UNSIGNED_INT, 0);
+    if (this.objVao && this.objCount) {
+      gl.bindVertexArray(this.objVao);
+      gl.drawArrays(gl.TRIANGLES, 0, this.objCount);
+    }
     gl.bindVertexArray(null);
   }
 
@@ -129,6 +155,9 @@ export class Renderer {
     if (this.vao) gl.deleteVertexArray(this.vao);
     if (this.vbo) gl.deleteBuffer(this.vbo);
     if (this.ibo) gl.deleteBuffer(this.ibo);
-    this.vao = this.vbo = this.ibo = null;
+    if (this.objVao) gl.deleteVertexArray(this.objVao);
+    if (this.objVbo) gl.deleteBuffer(this.objVbo);
+    this.vao = this.vbo = this.ibo = this.objVao = this.objVbo = null;
+    this.objCount = 0;
   }
 }
