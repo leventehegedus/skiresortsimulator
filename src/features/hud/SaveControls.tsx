@@ -16,7 +16,7 @@ export function SaveControls() {
     if (r.ok) {
       loadState(r.state);
       say('Resort plan imported.');
-    } else say(r.error);
+    } else useGame.getState().warn(COPY.notice.importTitle, r.error);
     if (file.current) file.current.value = '';
   };
   return (

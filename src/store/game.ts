@@ -96,6 +96,7 @@ interface Store {
   requestDelete: (r?: Ref | null) => void;
   cancelDelete: () => void;
   closeNotice: () => void;
+  warn: (title: string, text: string) => void;
   setTool: (t: Tool) => void;
   setKind: (
     patch: Partial<Pick<Store, 'liftKind' | 'cannonKind' | 'serviceKind' | 'plantKind'>>,
@@ -145,7 +146,7 @@ export const useGame = create<Store>((set, get) => {
             text: r.reason,
           },
         });
-      else get().say(r.reason);
+      else get().warn(COPY.notice.buildTitle, r.reason);
       return false;
     }
     const next = r.state;
@@ -205,6 +206,7 @@ export const useGame = create<Store>((set, get) => {
     },
     cancelDelete: () => set({ pendingDelete: null }),
     closeNotice: () => set({ notice: null }),
+    warn: (title, text) => set({ notice: { title, text } }),
     reset: () => {
       const game = newGame(get().game!.mapId);
       set({ game, ...fresh });
@@ -227,13 +229,13 @@ export const useGame = create<Store>((set, get) => {
         const isLine = tool === 'waterLine' || tool === 'powerLine';
         const max = isLine ? CONFIG.utilityLine.maxPoints : CONFIG.piste.maxPoints;
         if (get().draft.length >= max) {
-          get().say(`A route can have at most ${max} points.`);
+          get().warn(COPY.notice.routeTitle, COPY.notice.maxPoints(max));
           return;
         }
         if (isLine && get().draft.length === 0) {
           const kind = tool === 'waterLine' ? 'water' : 'power';
           if (findSource(game, kind, p) === null) {
-            get().say(`Start the ${kind} line next to a ${kind} source or line.`);
+            get().warn(COPY.notice.lineTitle, COPY.notice.lineStart(kind));
             return;
           }
         }
@@ -272,7 +274,7 @@ export const useGame = create<Store>((set, get) => {
       const { tool, game, draft } = get();
       if (!game || !ROUTE_TOOLS.includes(tool)) return;
       if (draft.length < 2) {
-        get().say(COPY.toast.needPoints);
+        get().warn(COPY.notice.routeTitle, COPY.toast.needPoints);
         return;
       }
       if (tool === 'piste') {
@@ -300,7 +302,7 @@ export const useGame = create<Store>((set, get) => {
       if (!game || !selected) return;
       const r = demolish(game, selected.type, selected.id);
       if (!r.ok) {
-        get().say(r.reason);
+        get().warn(COPY.notice.actionTitle, r.reason);
         return;
       }
       const pools: Record<ObjectKind, { id: number; name?: string }[]> = {
@@ -325,7 +327,7 @@ export const useGame = create<Store>((set, get) => {
     toggleRun: () => {
       const g = get().game!;
       if (!get().running && (!g.pistes.length || !g.lifts.length)) {
-        get().say('The resort needs at least one piste and one lift to open.');
+        get().warn(COPY.notice.openTitle, COPY.notice.needsBoth);
         return;
       }
       set({ running: !get().running });
@@ -337,7 +339,7 @@ export const useGame = create<Store>((set, get) => {
       if (!g) return;
       if (!g.pistes.length || !g.lifts.length) {
         set({ running: false });
-        get().say('Simulation paused: the resort needs at least one piste and one lift.');
+        get().warn(COPY.notice.openTitle, COPY.notice.needsBoth);
         return;
       }
       const { state, result, newMilestones } = stepDay(g, Math.random);
@@ -359,7 +361,10 @@ export const useGame = create<Store>((set, get) => {
       const g = get().game!;
       const c = drawManual({ funds: g.funds, creditDrawn: g.creditDrawn });
       if (c.creditDrawn === g.creditDrawn) {
-        get().say('Recovery credit can only be drawn when cash is below €5.00m.');
+        get().warn(
+          COPY.notice.creditTitle,
+          'Recovery credit can only be drawn when cash is below €5.00m.',
+        );
         return;
       }
       set({ game: { ...g, ...c } });
@@ -369,7 +374,7 @@ export const useGame = create<Store>((set, get) => {
       const g = get().game!;
       const r = purchaseNode(g, id);
       if (!r.ok) {
-        get().say(r.reason);
+        get().warn(COPY.notice.devTitle, r.reason);
         return;
       }
       set({ game: r.state });

@@ -44,3 +44,7 @@ Body font changed to Inter (self-hosted, sans-serif) instead of Space Mono. The 
 ## Utility placement rules
 
 A lift may only start (first point) within lift reach (56 units) of a power source or power line; a snow cannon may only be placed within cannon reach (45) of water. Both refusals open a popup (`notice` in the store) and are also enforced in `buildLift`/`buildCannon`. A cannon still also needs power to run (offline badge), as before; only water gates placement.
+
+## One warning style
+
+Every refusal or warning (cannot build, route limits, line without source, resort cannot open, credit, unlock, import errors) opens the same popup via `warn(title, text)` in the store; the texts live in `COPY.notice` and always say what is wrong and what to do. Toasts are only for confirmations (built, removed, saved, day summary).

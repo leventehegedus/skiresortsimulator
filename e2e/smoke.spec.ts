@@ -68,7 +68,10 @@ test('cannons build, locked services refuse, Esc and Delete work', async ({ page
 
   await page.getByRole('button', { name: 'Services', exact: true }).click();
   await page.mouse.click(cx + 40, cy + 60);
-  await expect(page.getByRole('status').filter({ hasText: 'Unlock this facility' })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Cannot build this' })).toContainText(
+    'Unlock this facility',
+  );
+  await page.getByRole('button', { name: 'OK' }).click();
 
   await page.keyboard.press('Escape'); // leaves the build tool
   await page.getByRole('button', { name: 'Inspect', exact: true }).click();
@@ -97,9 +100,9 @@ test('utility lines must start at a source', async ({ page }) => {
   await page.getByRole('button', { name: 'Utilities', exact: true }).click();
   await page.getByRole('radio', { name: /Power line/ }).click();
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2 + 60);
-  await expect(
-    page.getByRole('status').filter({ hasText: 'Start the power line next to' }),
-  ).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'No source for this line' })).toContainText(
+    'No power source here',
+  );
 });
 
 test('run days at 4x, change a budget, read the finance modal', async ({ page }) => {
@@ -110,9 +113,10 @@ test('run days at 4x, change a budget, read the finance modal', async ({ page })
   const cx = box.x + box.width / 2,
     cy = box.y + box.height / 2;
   await page.getByRole('button', { name: 'Start simulation' }).click();
-  await expect(
-    page.getByRole('status').filter({ hasText: 'needs at least one piste and one lift' }),
-  ).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Resort cannot open' })).toContainText(
+    'at least one piste and one lift',
+  );
+  await page.getByRole('button', { name: 'OK' }).click();
 
   await supply(page, 'Substation', cx - 40, cy + 100);
   await page.getByRole('button', { name: 'Lifts', exact: true }).click();

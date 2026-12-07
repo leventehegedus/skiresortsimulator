@@ -29,6 +29,22 @@ export const COPY = {
     pisteTitle: 'Cannot build this piste',
     liftTitle: 'No power for this lift',
     cannonTitle: 'No water for this snow cannon',
+    buildTitle: 'Cannot build this',
+    routeTitle: 'Cannot finish this route',
+    lineTitle: 'No source for this line',
+    openTitle: 'Resort cannot open',
+    creditTitle: 'Credit not available',
+    devTitle: 'Cannot unlock this',
+    actionTitle: 'Cannot do that',
+    importTitle: 'Cannot load this file',
+    maxPoints: (n: number) =>
+      `This route is at its limit of ${n} points. Finish it or undo a point before adding more.`,
+    lineStart: (kind: 'water' | 'power') =>
+      kind === 'water'
+        ? 'No water source here. A water pipe must start close to a reservoir or an existing water pipe. Build a reservoir first.'
+        : 'No power source here. A power line must start close to a substation, power plant or an existing power line. Build a substation first.',
+    needsBoth:
+      'The resort needs at least one piste and one lift to open. Build both, then start the simulation.',
     ok: 'OK',
   },
   lists: { pistes: 'Pistes', lifts: 'Lifts', none: 'None built yet.', del: 'Delete' },
