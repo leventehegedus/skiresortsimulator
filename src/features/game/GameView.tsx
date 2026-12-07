@@ -221,8 +221,28 @@ export function GameView() {
     }
     if (pointers.current.size === 0) drag.current = null;
   };
-  const onWheel = (e: React.WheelEvent) =>
-    zoomAt(Math.exp(-e.deltaY * 0.002), e.clientX, e.clientY);
+  // Native, non-passive listeners: React's onWheel is passive and cannot stop browser page zoom
+  // (trackpad pinch arrives as ctrl+wheel; Safari uses gesture events).
+  const zoomAtRef = useRef(zoomAt);
+  zoomAtRef.current = zoomAt;
+  useEffect(() => {
+    const el = glRef.current;
+    if (!el) return;
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      const k = e.ctrlKey ? 0.01 : 0.002; // pinch deltas are small, so scale them up
+      zoomAtRef.current(Math.exp(-e.deltaY * k), e.clientX, e.clientY);
+    };
+    const stop = (e: Event) => e.preventDefault();
+    el.addEventListener('wheel', onWheel, { passive: false });
+    el.addEventListener('gesturestart', stop);
+    el.addEventListener('gesturechange', stop);
+    return () => {
+      el.removeEventListener('wheel', onWheel);
+      el.removeEventListener('gesturestart', stop);
+      el.removeEventListener('gesturechange', stop);
+    };
+  }, [failed]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -271,7 +291,6 @@ export function GameView() {
         onPointerMove={onMove}
         onPointerUp={onUp}
         onPointerCancel={onUp}
-        onWheel={onWheel}
         onContextMenu={(e) => e.preventDefault()}
         aria-label={`${map.name} map`}
       />

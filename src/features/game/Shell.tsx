@@ -38,6 +38,12 @@ export function Shell() {
         }[pending.type] as { id: number; name?: string }[] | undefined
       )?.find((x) => x.id === pending.id)?.name ?? pending.type)
     : '';
+  // Pinch over HUD panels must not zoom the whole page either.
+  useEffect(() => {
+    const stop = (e: WheelEvent) => e.ctrlKey && e.preventDefault();
+    window.addEventListener('wheel', stop, { passive: false });
+    return () => window.removeEventListener('wheel', stop);
+  }, []);
   // 1x = 5 s per day; 2x and 4x shorten the interval.
   useEffect(() => {
     if (!running) return;
