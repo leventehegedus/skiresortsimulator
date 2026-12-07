@@ -6,6 +6,9 @@ import { classify, effectiveGradient, pisteCost, rateRoute, overallRating } from
 import { validateRoute } from './placement';
 import { buildHeightField } from '../terrain/elevation';
 import { MAPS } from '@/content/maps';
+import { buildPiste } from './actions';
+import { starterResort } from '../sim/scenario';
+import type { HeightField } from '../terrain/elevation';
 
 describe('piste rating fixtures', () => {
   test.each(PISTE_RATING)('grade %d surface %d', (g, s, eff, rating) => {
@@ -41,5 +44,24 @@ describe('routes', () => {
     );
     expect(segs.length).toBe(10);
     expect(['blue', 'red', 'black']).toContain(overallRating(segs));
+  });
+});
+
+describe('too steep to build', () => {
+  const field = (rise: number): HeightField => {
+    const nx = 210,
+      ny = 145,
+      v = new Float32Array((nx + 1) * (ny + 1)).map((_, i) => (i % (nx + 1)) * rise);
+    return { nx, ny, raw: v, values: v };
+  };
+  const route = [
+    { x: 3000, y: 1000 },
+    { x: 3300, y: 1000 },
+  ];
+  test('a cliff is refused with a reason, flat ground is accepted', () => {
+    const r = buildPiste(starterResort(), field(1000), route);
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.reason).toMatch(/Too steep/);
+    expect(buildPiste(starterResort(), field(0), route).ok).toBe(true);
   });
 });

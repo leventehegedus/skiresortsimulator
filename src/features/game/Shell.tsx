@@ -5,6 +5,7 @@ import { DraftBox } from '@/features/hud/DraftBox';
 import { Drawer } from '@/features/hud/Drawer';
 import { Rail } from '@/features/hud/Rail';
 import { ConfirmModal } from '@/features/hud/ConfirmModal';
+import { Modal } from '@/features/hud/Modal';
 import { ResortModal } from '@/features/hud/ResortModal';
 import { Toast } from '@/features/hud/Toast';
 import { TopBar } from '@/features/hud/TopBar';
@@ -20,6 +21,8 @@ export function Shell() {
   const modal = useGame((s) => s.modal);
   const pending = useGame((s) => s.pendingDelete);
   const game = useGame((s) => s.game);
+  const notice = useGame((s) => s.notice);
+  const closeNotice = useGame((s) => s.closeNotice);
   const cancelDelete = useGame((s) => s.cancelDelete);
   const confirmDelete = useGame((s) => s.confirmDelete);
   const delName = pending
@@ -87,6 +90,22 @@ export function Shell() {
         {modal === 'finance' && <FinanceModal />}
         {modal === 'dev' && <DevModal />}
         {modal === 'resort' && <ResortModal />}
+        {notice && (
+          <Modal title={COPY.notice.pisteTitle} onClose={closeNotice}>
+            <p role="alert" className="mb-5 text-sm">
+              {notice}
+            </p>
+            <div className="flex justify-end">
+              <button
+                type="button"
+                onClick={closeNotice}
+                className="rounded-xl bg-ice-strong px-6 py-2.5 text-sm font-semibold text-bg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ice"
+              >
+                {COPY.notice.ok}
+              </button>
+            </div>
+          </Modal>
+        )}
         {pending && (
           <ConfirmModal
             body={COPY.confirm.body(delName)}

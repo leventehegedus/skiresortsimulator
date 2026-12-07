@@ -12,7 +12,7 @@ import { planLine, removeSource } from '../utilities/network';
 import type { GameState, Point, UtilityKind } from '../types';
 import { cannonRadius, isUnlocked, liftCost, price } from './costs';
 import { inWorld, validateRoute } from './placement';
-import { makePiste, routeLengthKm } from './piste';
+import { makePiste, routeLengthKm, steepest } from './piste';
 
 export type Result = { ok: true; state: GameState } | { ok: false; reason: string };
 const fail = (reason: string): Result => ({ ok: false, reason });
@@ -28,6 +28,11 @@ export function buildPiste(s: GameState, field: HeightField, pts: Point[], name?
   const v = validateRoute(pts);
   if (!v.ok) return fail(v.reason);
   const p0 = makePiste(s.nextId, name ?? `Piste ${s.pistes.length + 1}`, pts, field);
+  const worst = steepest(p0.segments);
+  if (worst > CONFIG.piste.maxEffective)
+    return fail(
+      `Too steep to build: a section reaches ${Math.round(worst)}% gradient and the limit is ${CONFIG.piste.maxEffective}%. Move the route to gentler ground.`,
+    );
   const p = { ...p0, cost: price(p0.cost) };
   const paid = pay(s, p.cost);
   return paid

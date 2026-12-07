@@ -28,3 +28,7 @@
 ## Visual language (restyle)
 
 Restyled to match the reference site the user named: light theme (white `#fff`, ink `#212020`, accent blue `#254fa0`, grey `#dedede`), black hairline borders, near-square corners, black primary buttons. Body font Space Mono, self-hosted via `@fontsource/space-mono` (no network calls). The reference's heading face (halyard-micro, Adobe Fonts) is proprietary, so headings use a Helvetica Neue bold stack with the same -0.05em tracking. Done by remapping the Tailwind tokens in `tailwind.config.js`; the 3D scene colours are unchanged.
+
+## Steepness limit
+
+`CONFIG.piste.maxEffective = 55`: a route with any step above this effective gradient (%) is refused and a modal explains why (`notice` in the store); the draft stays so points can be undone. Known gap: with the spec thresholds (blue ≤ 25, red ≤ 40) the steepest step on any current map is about 35 %, so black pistes and the refusal are practically unreachable; only Silberkamm gets red. Changing thresholds would touch the rating fixtures, so it is left for the owner to decide.

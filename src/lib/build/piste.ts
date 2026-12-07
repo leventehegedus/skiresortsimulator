@@ -60,6 +60,10 @@ export function rateRoute(pts: Point[], field: HeightField): PisteSegment[] {
   });
 }
 
+/** Steepest effective gradient (%) over all steps of a route. */
+export const steepest = (segs: PisteSegment[]): number =>
+  segs.reduce((m, s) => Math.max(m, s.effective), 0);
+
 const ORDER: Difficulty[] = ['blue', 'red', 'black'];
 /** A piste is as hard as its hardest step. */
 export const overallRating = (segs: PisteSegment[]): Difficulty =>

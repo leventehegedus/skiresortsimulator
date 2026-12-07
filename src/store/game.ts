@@ -72,6 +72,7 @@ interface Store {
   screen: 'home' | 'select' | 'game';
   resortId: string | null;
   pendingDelete: Ref | null;
+  notice: string | null;
   pickedMap: MapId;
   game: GameState | null;
   tool: Tool;
@@ -93,6 +94,7 @@ interface Store {
   openResort: (id: string) => string | null;
   requestDelete: (r?: Ref | null) => void;
   cancelDelete: () => void;
+  closeNotice: () => void;
   setTool: (t: Tool) => void;
   setKind: (
     patch: Partial<Pick<Store, 'liftKind' | 'cannonKind' | 'serviceKind' | 'plantKind'>>,
@@ -160,6 +162,7 @@ export const useGame = create<Store>((set, get) => {
     screen: 'home',
     resortId: null,
     pendingDelete: null,
+    notice: null,
     pickedMap: 'hochgrat',
     game: null,
     ...fresh,
@@ -193,6 +196,7 @@ export const useGame = create<Store>((set, get) => {
       if (sel) set({ pendingDelete: sel });
     },
     cancelDelete: () => set({ pendingDelete: null }),
+    closeNotice: () => set({ notice: null }),
     reset: () => {
       const game = newGame(get().game!.mapId);
       set({ game, ...fresh });
@@ -261,7 +265,9 @@ export const useGame = create<Store>((set, get) => {
       }
       if (tool === 'piste') {
         const name = `Piste ${game.pistes.length + 1}`;
-        commit(buildPiste(game, getTerrain(game.mapId).field, draft, name), 'piste', name);
+        const r = buildPiste(game, getTerrain(game.mapId).field, draft, name);
+        if (!r.ok) set({ notice: r.reason });
+        else commit(r, 'piste', name);
       } else if (tool === 'waterLine' || tool === 'powerLine') {
         const kind = tool === 'waterLine' ? 'water' : 'power';
         commit(
